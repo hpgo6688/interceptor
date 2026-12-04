@@ -54,7 +54,7 @@ func newRouter(s *Server) *gin.Engine {
 	db.POST("/batch", s.Batch)
 	db.GET("/stream", s.Stream)
 
-	rtdb := r.Group("/api/rtdb", s.requireAuth, limitBody(dbBodyLimit))
+	rtdb := r.Group("/api/rtdb", s.rtdbAuth, limitBody(dbBodyLimit))
 	rtdb.GET("/value", s.GetNode)
 	rtdb.PUT("/value", s.WriteNode)
 	rtdb.PATCH("/value", s.WriteNode)

@@ -4,10 +4,10 @@ import { useSelector } from "react-redux";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 // SUB COMPONENTS
 import LoginRequiredCTA from "../LoginRequiredCTA";
-import PremiumRequiredCTA from "../../payments/PremiumRequiredCTA";
 
 interface Props<P = {}> {
   component: ComponentType<P>;
+  // Premium gating removed: `premiumRequired` and `premiumMessage` are accepted but ignored.
   premiumRequired?: boolean;
   premiumMessage?: string;
   routeSrc?: string;
@@ -16,24 +16,19 @@ interface Props<P = {}> {
 
 function ProtectedRoute<P>({
   component: Component,
-  premiumRequired,
-  premiumMessage,
+  premiumRequired: _premiumRequired,
+  premiumMessage: _premiumMessage,
   routeSrc,
   hardRedirect = false,
   ...rest
 }: Props<P> & Partial<P>) {
   // Global State
   const user = useSelector(getUserAuthDetails);
-  const isPremiumUser = !!user.details?.isPremium;
 
   return (
     <React.Fragment>
       {user.loggedIn ? (
-        premiumRequired && !isPremiumUser ? (
-          <PremiumRequiredCTA message={premiumMessage} />
-        ) : (
-          <Component {...(rest as P)} />
-        )
+        <Component {...(rest as P)} />
       ) : (
         <>
           <LoginRequiredCTA src={routeSrc} hardRedirect={hardRedirect} />

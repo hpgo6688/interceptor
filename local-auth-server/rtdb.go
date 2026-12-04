@@ -26,9 +26,27 @@ type NodeRow struct {
 	UpdatedAt time.Time `gorm:"not null"`
 }
 
+// rtdbPublicRoots are app-wide settings. Anyone may read them, including before sign-in
+// (the app checks _appData and globalBlockConfig on startup). Writes always need a signed-in user.
 var rtdbPublicRoots = map[string]bool{
 	"_appData":          true,
 	"globalBlockConfig": true,
+}
+
+// rtdbAuth requires a token, except for GET requests on rtdbPublicRoots and for the
+// change stream without a path (it only ever delivers public-root changes to anonymous users).
+func (s *Server) rtdbAuth(c *gin.Context) {
+	if c.Request.Method == http.MethodGet {
+		if strings.HasSuffix(c.Request.URL.Path, "/stream") && strings.Trim(c.Query("path"), "/") == "" {
+			c.Next()
+			return
+		}
+		if segs, err := splitPath(c.Query("path")); err == nil && rtdbPublicRoots[segs[0]] {
+			c.Next()
+			return
+		}
+	}
+	s.requireAuth(c)
 }
 
 func rtdbReadable(segs []string, owner, uid string) bool {
@@ -299,7 +317,7 @@ func (h *nodeHub) publish(ev nodeEvent) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for sub := range h.subs {
-		if !related(ev.Path, sub.path) {
+		if sub.path != "" && !related(ev.Path, sub.path) {
 			continue
 		}
 		if !rtdbReadable(segs, ev.Owner, sub.uid) {
@@ -315,12 +333,17 @@ func (h *nodeHub) publish(ev nodeEvent) {
 // GET /api/rtdb/stream?path=...   Server-Sent Events. Each event means "re-read this path".
 func (s *Server) StreamNode(c *gin.Context) {
 	uid := s.currentUID(c)
-	segs, err := splitPath(c.Query("path"))
-	if err != nil {
-		failWithError(c, err)
-		return
+	// An empty path subscribes to every node change the user can read (see rtdbAuth).
+	path := ""
+	if strings.Trim(c.Query("path"), "/") != "" {
+		segs, err := splitPath(c.Query("path"))
+		if err != nil {
+			failWithError(c, err)
+			return
+		}
+		path = strings.Join(segs, "/")
 	}
-	sub := s.nodeHub.subscribe(uid, strings.Join(segs, "/"))
+	sub := s.nodeHub.subscribe(uid, path)
 	defer s.nodeHub.unsubscribe(sub)
 
 	c.Header("Content-Type", "text/event-stream")

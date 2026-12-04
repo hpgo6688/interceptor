@@ -79,9 +79,13 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
         return;
       }
 
-      handleCustomGoogleSignIn(credentialResponse.credential, onSuccess, onFail).finally(() => {
-        setIsLoading(false);
-      });
+      handleCustomGoogleSignIn(credentialResponse.credential, onSuccess, onFail)
+        .catch((err) => {
+          toast.error(err?.msg || "Google sign-in is not available yet.");
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
     },
     [email, onGoogleAuthClick, onFail, onSuccess]
   );

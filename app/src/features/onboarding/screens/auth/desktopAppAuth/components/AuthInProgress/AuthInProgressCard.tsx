@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { RQButton } from "lib/design-system-v2/components";
+import { toast } from "utils/Toast";
 import { MdOutlineFileCopy } from "@react-icons/all-files/md/MdOutlineFileCopy";
 import { MdOutlineArrowBack } from "@react-icons/all-files/md/MdOutlineArrowBack";
 import { googleSignInDesktopApp } from "actions/AccountActions";
@@ -36,9 +37,13 @@ export const AuthInProgressCard: React.FC<AuthInProgressCardProp> = ({ authMode,
     desktopSignInAuthUrl.searchParams.append("auth_mode", updatedAuthMode);
 
     setDesktopSignInAuthUrl(desktopSignInAuthUrl.toString());
-    googleSignInDesktopApp(() => {}, updatedAuthMode, eventSource, oneTimeCode).then(() => {
-      onGoBackClick();
-    });
+    googleSignInDesktopApp(() => {}, updatedAuthMode, eventSource, oneTimeCode)
+      .then(() => {
+        onGoBackClick();
+      })
+      .catch((err) => {
+        toast.error(err?.msg || "Google sign-in is not available yet.");
+      });
   }, [authMode, eventSource, onGoBackClick, dispatch]);
 
   const handleCopyUrlClick = async () => {

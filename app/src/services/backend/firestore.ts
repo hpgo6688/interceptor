@@ -8,16 +8,18 @@
  *    Documents that are only read are not checked.
  *  - Realtime listeners re-read the query or document when the server reports a change.
  */
-import { BackendError, backendRequest, openEventStream } from "./http";
+import { BackendError, backendRequest } from "./http";
+import { documentChanges } from "./realtime";
 
 export type DocumentData = Record<string, any>;
 export type SetOptions = { merge?: boolean };
 export type Firestore = { readonly type: "firestore" };
-export type QueryConstraint = WhereConstraint | OrderByConstraint | LimitConstraint;
+export type QueryConstraint = WhereConstraint | OrderByConstraint | LimitConstraint | StartAfterConstraint;
 
 type WhereConstraint = { kind: "where"; field: string; op: string; value: unknown };
 type OrderByConstraint = { kind: "orderBy"; field: string; direction: "asc" | "desc" };
 type LimitConstraint = { kind: "limit"; count: number };
+type StartAfterConstraint = { kind: "startAfter"; snapshot: { get(field: string): unknown } };
 
 // --- values ----------------------------------------------------------------
 
@@ -172,6 +174,16 @@ export const orderBy = (field: string, direction: "asc" | "desc" = "asc"): Query
 
 export const limit = (count: number): QueryConstraint => ({ kind: "limit", count });
 
+/**
+ * Cursor after a document. Only the first orderBy field is used: it becomes a range condition
+ * (`<` for desc, `>` for asc). Pages are exact only when the order field is unique: documents with
+ * the same value as the cursor are skipped.
+ */
+export const startAfter = (snapshot: { get(field: string): unknown }): QueryConstraint => ({
+  kind: "startAfter",
+  snapshot,
+});
+
 export function query(source: CollectionReference | Query, ...constraints: QueryConstraint[]): Query {
   if (source instanceof Query) {
     return new Query(source.collection, [...source.constraints, ...constraints]);
@@ -196,8 +208,11 @@ export class DocumentSnapshot<T = DocumentData> {
     return this.raw.exists ? this.raw.data : undefined;
   }
   get(field: string): unknown {
-    const data = this.data() as Record<string, any> | undefined;
-    return data?.[field];
+    // Dotted paths (e.g. "a.b") read nested fields, as in the Firebase SDK.
+    return field.split(".").reduce<unknown>((acc, key) => {
+      if (acc && typeof acc === "object") return (acc as Record<string, unknown>)[key];
+      return undefined;
+    }, this.data());
   }
 }
 
@@ -244,11 +259,22 @@ export async function getDoc<T = DocumentData>(ref: DocumentReference): Promise<
 export async function getDocs<T = DocumentData>(source: CollectionReference | Query): Promise<QuerySnapshot<T>> {
   const q = source instanceof Query ? source : new Query(source, []);
   const body: Record<string, unknown> = { collection: q.collection.path, where: [], orderBy: [] };
+  const primaryOrder = q.constraints.find((c): c is OrderByConstraint => c.kind === "orderBy");
   for (const c of q.constraints) {
     if (c.kind === "where") {
       (body.where as unknown[]).push({ field: c.field, op: c.op, value: toWire(c.value) });
     } else if (c.kind === "orderBy") {
       (body.orderBy as unknown[]).push({ field: c.field, direction: c.direction });
+    } else if (c.kind === "startAfter") {
+      if (!primaryOrder) {
+        throw new Error("startAfter() requires an orderBy() constraint");
+      }
+      const cursor = c.snapshot.get(primaryOrder.field);
+      (body.where as unknown[]).push({
+        field: primaryOrder.field,
+        op: primaryOrder.direction === "desc" ? "<" : ">",
+        value: toWire(cursor),
+      });
     } else {
       body.limit = c.count;
     }
@@ -415,41 +441,42 @@ export function onSnapshot<T = DocumentData>(
   const streamPath = isDocument ? target.path : target instanceof Query ? target.collection.path : target.path;
 
   let active = true;
-  let hadError = false;
 
   const refresh = async () => {
     try {
       const snapshot = isDocument ? await getDoc<T>(target) : await getDocs<T>(target as CollectionReference | Query);
       if (active) onNext(snapshot);
-      hadError = false;
     } catch (error) {
       if (active) onError?.(error);
     }
   };
 
+  // A document listener reacts to its own document; a collection or query listener reacts to direct children.
+  const isRelevant = (eventPath: string) =>
+    isDocument ? eventPath === streamPath : parentPath(eventPath) === streamPath;
+
   void refresh();
-  const stop = openEventStream(
-    "/db/stream",
-    { path: streamPath },
-    {
-      onMessage: () => {
-        void refresh();
-      },
-      onOpen: () => {
-        // The first connection is covered by the initial read. After a reconnect, re-read what may have changed.
-        if (hadError) void refresh();
-      },
-      onError: (error) => {
-        hadError = true;
-        if (active) onError?.(error);
-      },
-    }
-  );
+  const unsubscribe = documentChanges.subscribe({
+    onEvent: (event) => {
+      if (active && isRelevant(event.path)) void refresh();
+    },
+    onReconnect: () => {
+      if (active) void refresh();
+    },
+    onError: (error) => {
+      if (active) onError?.(error);
+    },
+  });
 
   return () => {
     active = false;
-    stop();
+    unsubscribe();
   };
 }
+
+const parentPath = (path: string): string => {
+  const index = path.lastIndexOf("/");
+  return index < 0 ? "" : path.slice(0, index);
+};
 
 export { BackendError };

@@ -3,6 +3,7 @@ import { globalActions } from "store/slices/global/slice";
 import Logger from "lib/logger";
 import { LocalAuthSession, LocalAuthUser, LocalAuthError, fetchCurrentUser } from "./api";
 import { LOCAL_AUTH_PROVIDER_ID, LOCAL_AUTH_TOKEN_KEY, isLocalAuthEnabled } from "./config";
+import { resetRealtimeConnections } from "services/backend/realtime";
 
 let currentUser: LocalAuthUser | null = null;
 const listeners = new Set<(user: LocalAuthUser | null) => void>();
@@ -47,6 +48,8 @@ export const applyLocalUser = (dispatch: Dispatch, user: LocalAuthUser) => {
   window.isSyncEnabled = false;
   window.keySetDoneisSyncEnabled = true;
   setCurrentUser(user);
+  // Realtime connections carry the token, so reopen them for the new identity.
+  resetRealtimeConnections();
 
   dispatch(
     globalActions.updateUserInfo({
@@ -64,7 +67,8 @@ export const applyLocalUser = (dispatch: Dispatch, user: LocalAuthUser) => {
         isLoggedIn: true,
         isSyncEnabled: false,
         isBackupEnabled: false,
-        isPremium: false,
+        // Premium restrictions are removed for local accounts.
+        isPremium: true,
       },
     })
   );
@@ -107,6 +111,7 @@ export const clearLocalSession = () => {
   window.uid = undefined;
   window.isSyncEnabled = undefined;
   localStorage.removeItem("__rq_uid");
+  resetRealtimeConnections();
 };
 
 export const endLocalSession = (dispatch: Dispatch) => {

@@ -23,8 +23,14 @@ func failWithError(c *gin.Context, err error) {
 	fail(c, http.StatusInternalServerError, "INTERNAL", "Internal error")
 }
 
+// currentUID returns the signed-in user's ID, or "" for anonymous requests (only public roots allow those).
 func (s *Server) currentUID(c *gin.Context) string {
-	return c.MustGet("user").(*User).ID
+	if value, ok := c.Get("user"); ok {
+		if user, ok := value.(*User); ok {
+			return user.ID
+		}
+	}
+	return ""
 }
 
 // --- single document ---------------------------------------------------------
@@ -172,7 +178,7 @@ type hub struct {
 
 type subscriber struct {
 	uid  string
-	path string // document path, or collection path (includes all direct children)
+	path string // document path, or collection path (includes all direct children); "" = every change the user can read
 	ch   chan docEvent
 }
 
@@ -199,7 +205,7 @@ func (h *hub) publish(ev docEvent) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for sub := range h.subs {
-		if sub.path != ev.Path && sub.path != parent {
+		if sub.path != "" && sub.path != ev.Path && sub.path != parent {
 			continue
 		}
 		if !readable(segs, ev.Owner, sub.uid) {
@@ -214,27 +220,31 @@ func (h *hub) publish(ev docEvent) {
 }
 
 // GET /api/db/stream?path=users/u1   (onSnapshot for a document or collection)
+// GET /api/db/stream                 (every change the user can read; the client shares this one connection)
 // Server-Sent Events. Each event is a docEvent JSON object.
 func (s *Server) Stream(c *gin.Context) {
 	uid := s.currentUID(c)
-	segs, err := splitPath(c.Query("path"))
-	if err != nil {
-		failWithError(c, err)
-		return
-	}
-	path := strings.Join(segs, "/")
-	if isDocumentPath(segs) {
-		doc, err := loadDoc(s.db, path)
+	path := ""
+	if strings.Trim(c.Query("path"), "/") != "" {
+		segs, err := splitPath(c.Query("path"))
 		if err != nil {
 			failWithError(c, err)
 			return
 		}
-		if doc != nil && !readable(segs, doc.Owner, uid) {
-			failWithError(c, permissionDenied())
-			return
+		path = strings.Join(segs, "/")
+		if isDocumentPath(segs) {
+			doc, err := loadDoc(s.db, path)
+			if err != nil {
+				failWithError(c, err)
+				return
+			}
+			if doc != nil && !readable(segs, doc.Owner, uid) {
+				failWithError(c, permissionDenied())
+				return
+			}
 		}
 	}
-	// Collection streams are filtered per event by owner in hub.publish.
+	// Events are filtered per subscriber by owner in hub.publish.
 
 	sub := s.hub.subscribe(uid, path)
 	defer s.hub.unsubscribe(sub)

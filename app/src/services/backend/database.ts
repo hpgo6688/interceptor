@@ -2,7 +2,8 @@
  * Drop-in replacement for the parts of "services/backend/database" (Realtime Database) used by the app.
  * Backed by the local backend's tree API (/api/rtdb).
  */
-import { backendRequest, openEventStream } from "./http";
+import { backendRequest } from "./http";
+import { nodeChanges } from "./realtime";
 
 export type DatabaseLike = { readonly type: "database" };
 
@@ -99,38 +100,35 @@ export function onValue(
   errorCallback?: (error: unknown) => void
 ): () => void {
   let active = true;
-  let hadError = false;
 
   const refresh = async () => {
     try {
       const snapshot = await get(target);
       if (active) callback(snapshot);
-      hadError = false;
     } catch (error) {
       if (active) errorCallback?.(error);
     }
   };
 
   void refresh();
-  const stop = openEventStream(
-    "/rtdb/stream",
-    { path: target.path },
-    {
-      onMessage: () => {
-        void refresh();
-      },
-      onOpen: () => {
-        if (hadError) void refresh();
-      },
-      onError: (error) => {
-        hadError = true;
-        if (active) errorCallback?.(error);
-      },
-    }
-  );
+  const unsubscribe = nodeChanges.subscribe({
+    onEvent: (event) => {
+      if (active && pathsRelated(event.path, target.path)) void refresh();
+    },
+    onReconnect: () => {
+      if (active) void refresh();
+    },
+    onError: (error) => {
+      if (active) errorCallback?.(error);
+    },
+  });
 
   return () => {
     active = false;
-    stop();
+    unsubscribe();
   };
 }
+
+/** True when one path equals the other or is its ancestor or descendant (a change there can affect the value). */
+const pathsRelated = (a: string, b: string): boolean =>
+  a === b || a === "" || b === "" || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);

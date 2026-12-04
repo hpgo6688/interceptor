@@ -5,9 +5,12 @@ import { getAppMode } from "store/selectors";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { Spin } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
-import { redirectToHome, redirectToOAuthUrl } from "utils/RedirectionUtils";
+import { redirectToHome } from "utils/RedirectionUtils";
 import { setRedirectMetadata } from "features/onboarding/utils";
 import "./bstackAuthStart.scss";
+
+// Local web app (Vite dev server). /start skips the BrowserStack OAuth flow and lands here.
+const LOCAL_WEB_APP_URL = "http://localhost:41237";
 
 export const BStackAuthStart = () => {
   const navigate = useNavigate();
@@ -26,7 +29,7 @@ export const BStackAuthStart = () => {
       redirectToHome(appMode, navigate);
       return;
     }
-    redirectToOAuthUrl(navigate);
+    window.location.replace(LOCAL_WEB_APP_URL);
   }, [user.loggedIn, navigate, appMode]);
 
   return (

@@ -37,6 +37,8 @@ export default function GenerateEmailAuthLinkBtn({ email, authMode, eventSource,
           })
         );
         callback && callback();
+      }).catch((err) => {
+        toast.error(err?.msg || "Email sign-in is not available yet.");
       });
     }
   }, [dispatch, email, authMode, eventSource, startResetTimerAndAnimation, callback]);

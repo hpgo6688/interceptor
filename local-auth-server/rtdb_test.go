@@ -78,3 +78,42 @@ func TestRealtimeNodeAccess(t *testing.T) {
 		}
 	})
 }
+
+func TestRealtimePublicRootsReadableWithoutSignIn(t *testing.T) {
+	forEachBackend(t, func(t *testing.T, r *gin.Engine) {
+		// Public roots are readable without a token (value may be empty). Writes through the API are denied.
+		code, out := call(r, "GET", "/api/rtdb/value?path=_appData/version", "", nil)
+		if code != http.StatusOK {
+			t.Fatalf("anonymous read of public root: %d %v", code, out)
+		}
+		if code, _ := call(r, "PUT", "/api/rtdb/value?path=_appData/version", "", map[string]any{"value": "x"}); code != http.StatusUnauthorized {
+			t.Fatalf("anonymous write to public root: %d", code)
+		}
+
+		// Anonymous read of a private path is rejected.
+		if code, _ := call(r, "GET", "/api/rtdb/value?path=users/someone/profile", "", nil); code != http.StatusUnauthorized {
+			t.Fatalf("anonymous read of private path: %d", code)
+		}
+	})
+}
+
+func TestNodeHubWildcardReceivesOnlyReadableChanges(t *testing.T) {
+	h := newNodeHub()
+	mine := h.subscribe("u1", "")
+	other := h.subscribe("u2", "")
+	defer h.unsubscribe(mine)
+	defer h.unsubscribe(other)
+
+	h.publish(nodeEvent{Path: "users/u1/profile", Owner: "u1"})
+
+	select {
+	case <-mine.ch:
+	default:
+		t.Fatal("owner's wildcard subscriber should receive the change")
+	}
+	select {
+	case <-other.ch:
+		t.Fatal("another user's wildcard subscriber must not receive the change")
+	default:
+	}
+}

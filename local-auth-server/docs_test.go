@@ -305,3 +305,24 @@ func TestStreamEndpointRejectsOtherUsersDocument(t *testing.T) {
 		}
 	})
 }
+
+func TestHubWildcardReceivesOnlyReadableChanges(t *testing.T) {
+	h := newHub()
+	mine := h.subscribe("u1", "")
+	other := h.subscribe("u2", "")
+	defer h.unsubscribe(mine)
+	defer h.unsubscribe(other)
+
+	h.publish(docEvent{Type: "upsert", Path: "users/u1/rules/r1", Owner: "u1"})
+
+	select {
+	case <-mine.ch:
+	default:
+		t.Fatal("owner's wildcard subscriber should receive the change")
+	}
+	select {
+	case <-other.ch:
+		t.Fatal("another user's wildcard subscriber must not receive the change")
+	default:
+	}
+}
