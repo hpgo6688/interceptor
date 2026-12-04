@@ -5,7 +5,7 @@ import { Row, Button, Input, message, Col, Tooltip } from "antd";
 import { getAppMode } from "store/selectors";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import SpinnerColumn from "../../../../../../../components/misc/SpinnerColumn";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { redirectToRules, redirectToWorkspaceSettings } from "../../../../../../../utils/RedirectionUtils";
 import { clearCurrentlyActiveWorkspace, showSwitchWorkspaceSuccessToast } from "actions/TeamWorkspaceActions";
 import WorkspaceStatusSyncing from "./WorkspaceStatusSyncing";

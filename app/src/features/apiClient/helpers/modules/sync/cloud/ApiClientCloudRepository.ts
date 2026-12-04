@@ -1,15 +1,15 @@
 import { ApiClientCloudMeta, ApiClientRepositoryInterface, RepoType } from "../interfaces";
-import { FirebaseApiClientRecordsSync } from "./services/FirebaseApiClientRecordsSync";
-import { FirebaseEnvSync } from "./services/FirebaseEnvSync";
+import { BackendApiClientRecordsSync } from "./services/BackendApiClientRecordsSync";
+import { BackendEnvSync } from "./services/BackendEnvSync";
 
 export class ApiClientCloudRepository implements ApiClientRepositoryInterface {
   readonly repoType = RepoType.CLOUD;
-  environmentVariablesRepository: FirebaseEnvSync;
-  apiClientRecordsRepository: FirebaseApiClientRecordsSync;
+  environmentVariablesRepository: BackendEnvSync;
+  apiClientRecordsRepository: BackendApiClientRecordsSync;
 
   constructor(meta: ApiClientCloudMeta) {
-    this.environmentVariablesRepository = new FirebaseEnvSync(meta);
-    this.apiClientRecordsRepository = new FirebaseApiClientRecordsSync(meta);
+    this.environmentVariablesRepository = new BackendEnvSync(meta);
+    this.apiClientRecordsRepository = new BackendApiClientRecordsSync(meta);
   }
 
   async validateConnection() {

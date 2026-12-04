@@ -1,4 +1,4 @@
-import { getValueAsPromise, removeValueAsPromise } from "actions/FirebaseActions";
+import { getValueAsPromise, removeValueAsPromise } from "actions/AccountActions";
 import { isEmpty } from "lodash";
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
@@ -31,7 +31,7 @@ const ActiveWorkspace = () => {
     window.workspaceCleanupDone = true;
 
     if (activeWorkspace?.id) {
-      // Fetch fresh rule configs from Firebase
+      // Fetch fresh rule configs from Backend
       const teamUserRuleAllConfigsPath = getTeamUserRuleAllConfigsPath(
         activeWorkspace?.id,
         user?.details?.profile?.uid
@@ -43,7 +43,7 @@ const ActiveWorkspace = () => {
       const allRulesConfigIds = Object.keys(allRulesConfig);
 
       /* @nsr: should decompress target, but since only working with record keys so ignoring for now */
-      // Fetch fresh rule definitions from Firebase
+      // Fetch fresh rule definitions from Backend
       const allRemoteRecords = (await getValueAsPromise(getRecordsSyncPath())) || {};
       const remoteRecords = {};
       Object.keys(allRemoteRecords).forEach((key) => {

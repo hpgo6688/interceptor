@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import { FaSpinner } from "@react-icons/all-files/fa/FaSpinner";
 import { toast } from "utils/Toast.js";
 import { Modal, Button } from "antd";
-// Firebase
-import { getFunctions, httpsCallable } from "firebase/functions";
+// Backend
+import { getFunctions, httpsCallable } from "services/backend/functions";
 const ChangeUserRoleModal = ({ isOpen, toggleModal, userId, teamId, isCurrentlyAdmin, callbackOnSuccess }) => {
   // Component State
   const [showLoader, setShowLoader] = useState(false);

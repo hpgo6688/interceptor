@@ -8,7 +8,7 @@ import { globalActions } from "store/slices/global/slice";
 import { getAppMode } from "../../../store/selectors";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { isEmailValid } from "../../../utils/FormattingHelper";
-import { signInWithEmailLink } from "../../../actions/FirebaseActions";
+import { signInWithEmailLink } from "../../../actions/AccountActions";
 import { handleLogoutButtonOnClick } from "features/onboarding/components/auth/components/Form/actions";
 import { redirectToRoot } from "utils/RedirectionUtils";
 import { toast } from "utils/Toast";

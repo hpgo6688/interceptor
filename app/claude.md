@@ -73,7 +73,7 @@ Used for **feature-specific state** that doesn't need global access:
 **Repository Layer Abstraction** (`features/apiClient/helpers/modules/sync/`):
 - Abstracts data persistence behind `ApiClientRepositoryInterface`
 - **Three implementations** swapped at runtime based on workspace type:
-  - `ApiClientCloudRepository` - Firebase (team workspaces)
+  - `ApiClientCloudRepository` - Backend API (team workspaces)
   - `ApiClientLocalRepository` - File system via desktop IPC (local workspaces)
   - `ApiClientLocalStoreRepository` - IndexedDB (browser fallback)
 - **Why**: UI code stays identical regardless of storage backend; workspace type determines which repository is injected
@@ -118,19 +118,19 @@ Layouts are applied via React Router in `routes/index.tsx` and control:
 ## 3. Backend Integration Layer
 
 **`backend/`** directory is the **only** place that should:
-- Import Firebase SDK
-- Make Firestore/RTDB queries
-- Call Cloud Functions
-- Handle Firebase Storage
+- Import the client SDK shims in `services/backend/` (`firestore`, `database`, `storage`, `functions`)
+- Make document and realtime queries
+- Call backend functions
+- Handle file storage
 
-**Pattern**: Features should import from `backend/` modules, not directly use Firebase.
+**Pattern**: Features should import from `backend/` modules, not directly use the `services/backend/` shims.
 
 ```
 features/rules/screens/
   ↓ imports from
 backend/rules/
   ↓ uses
-Firebase SDK
+services/backend/ (HTTP client for local-auth-server)
 ```
 
 **Why**: Abstraction allows switching storage backends (e.g., local storage in desktop workspaces) without changing feature code.
@@ -180,13 +180,13 @@ Converts rules between different formats (Requestly format ↔ other tools like 
 
 # External Dependencies
 
-## Backend - Firebase
-**Location**: `../../requestly-cloud/`
+## Backend - local-auth-server
+**Location**: `../local-auth-server/` (Go)
 
-- **Authentication** - Firebase Auth (Google, Email, SSO)
-- **Database** - Firestore (structured data), Realtime DB (live sync)
-- **Cloud Functions** - Serverless backend
-- **Storage** - File uploads
+- **Authentication** - Username and password (`features/localAuth/`). Google, Apple, GitHub and SSO buttons show "not available yet".
+- **Database** - Document store with Firestore-compatible semantics and realtime (SSE); RTDB-style tree store
+- **Cloud Functions** - Not enabled (`/api/fn/:name` returns 501)
+- **Storage** - File uploads on local disk
 
 ## Desktop App
 **Location**: `../../requestly-desktop-app/`
@@ -203,7 +203,6 @@ When running in desktop app:
 - **`src/App.tsx`** - Root component with React Router setup
 - **`src/routes/index.tsx`** - Route definitions with layout nesting
 - **`src/store/index.ts`** - Redux store config with autoBatch enhancer for performance
-- **`src/firebase.js`** - Firebase initialization (DO NOT import elsewhere, use `backend/` modules)
 - **`src/config/PageScriptMessageHandler.js`** - Cross-context communication setup
 
 ---
@@ -212,7 +211,7 @@ When running in desktop app:
 
 1. **New features**: Add to `features/` directory as self-contained modules
 2. **State management**: Use Redux for shared state, Zustand for feature-local state
-3. **Backend calls**: Always go through `backend/` modules, never direct Firebase imports
+3. **Backend calls**: Always go through `backend/` modules, never call `services/backend/` directly from features
 4. **Storage**: Use `services/clientStorageService/`, not direct localStorage
 5. **Platform-specific code**: Use `mode-specific/` components and `window.RQ.MODE` detection
 6. **UI components**: Prefer `lib/design-system-v2/` or Ant Design directly 

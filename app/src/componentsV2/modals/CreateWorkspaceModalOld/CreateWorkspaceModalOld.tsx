@@ -6,7 +6,7 @@ import * as Sentry from "@sentry/react";
 import { getAppMode } from "store/selectors";
 import { RQButton } from "lib/design-system-v2/components";
 import { CreateTeamParams, SharedOrPrivateWorkspaceConfig } from "types";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import {
   trackAddTeamMemberSuccess,
   trackNewTeamCreateFailure,

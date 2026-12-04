@@ -6,10 +6,10 @@ import {
   batchCreateApiRecordsWithExistingId,
   batchUpsertApiRecords,
   getExamplesForApiRecords,
-  getRunConfig as getRunConfigFromFirebase,
-  upsertRunConfig as upsertRunConfigFromFirebase,
-  getRunResults as getRunResultsFromFirebase,
-  addRunResult as addRunResultToFirebase,
+  getRunConfig as getRunConfigFromBackend,
+  upsertRunConfig as upsertRunConfigFromBackend,
+  getRunResults as getRunResultsFromBackend,
+  addRunResult as addRunResultToBackend,
   createExample,
 } from "backend/apiClient";
 import { ApiClientCloudMeta, ApiClientRecordsInterface } from "../../interfaces";
@@ -21,7 +21,7 @@ import { sanitizeRecord, updateApiRecord } from "backend/apiClient/upsertApiReco
 import { EnvironmentVariables } from "backend/environment/types";
 import { ErroredRecord } from "../../local/services/types";
 import { ResponsePromise } from "backend/types";
-import { batchCreateCollectionRunDetailsInFirebase } from "backend/apiClient/batchCreateCollectionRunDetailsInFirebase";
+import { batchCreateCollectionRunDetails } from "backend/apiClient/batchCreateCollectionRunDetails";
 import { RunResult, SavedRunResult } from "features/apiClient/slices/common/runResults";
 import { SavedRunConfig } from "features/apiClient/slices/runConfig/types";
 import { SentryCustomSpan } from "utils/sentry";
@@ -30,7 +30,7 @@ import { apiRecordsRankingManager } from "features/apiClient/helpers/RankingMana
 import { updateExample } from "backend/apiClient/updateExample";
 import { deleteExamples } from "backend/apiClient/deleteExamples";
 
-export class FirebaseApiClientRecordsSync implements ApiClientRecordsInterface<ApiClientCloudMeta> {
+export class BackendApiClientRecordsSync implements ApiClientRecordsInterface<ApiClientCloudMeta> {
   meta: ApiClientCloudMeta;
 
   constructor(readonly metadata: ApiClientCloudMeta) {
@@ -264,14 +264,14 @@ export class FirebaseApiClientRecordsSync implements ApiClientRecordsInterface<A
       };
     }
 
-    return batchCreateCollectionRunDetailsInFirebase(details);
+    return batchCreateCollectionRunDetails(details);
   }
 
   async getRunConfig(
     collectionId: RQAPI.ApiClientRecord["collectionId"],
     runConfigId: RQAPI.RunConfig["id"]
   ): ResponsePromise<SavedRunConfig> {
-    const result = await getRunConfigFromFirebase(collectionId, runConfigId);
+    const result = await getRunConfigFromBackend(collectionId, runConfigId);
     return result;
   }
 
@@ -279,12 +279,12 @@ export class FirebaseApiClientRecordsSync implements ApiClientRecordsInterface<A
     collectionId: RQAPI.ApiClientRecord["collectionId"],
     runConfig: SavedRunConfig
   ): ResponsePromise<SavedRunConfig> {
-    const result = await upsertRunConfigFromFirebase(collectionId, runConfig);
+    const result = await upsertRunConfigFromBackend(collectionId, runConfig);
     return result;
   }
 
   async getRunResults(collectionId: RQAPI.ApiClientRecord["collectionId"]): ResponsePromise<RunResult[]> {
-    const result = await getRunResultsFromFirebase(collectionId);
+    const result = await getRunResultsFromBackend(collectionId);
     return result;
   }
 
@@ -292,7 +292,7 @@ export class FirebaseApiClientRecordsSync implements ApiClientRecordsInterface<A
     collectionId: RQAPI.ApiClientRecord["collectionId"],
     runResult: RunResult
   ): ResponsePromise<SavedRunResult> {
-    const result = await addRunResultToFirebase(collectionId, runResult);
+    const result = await addRunResultToBackend(collectionId, runResult);
     return result;
   }
 

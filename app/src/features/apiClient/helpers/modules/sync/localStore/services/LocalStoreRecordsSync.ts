@@ -2,7 +2,7 @@ import { RQAPI } from "features/apiClient/types";
 import { ApiClientLocalStoreMeta, ApiClientRecordsInterface } from "../../interfaces";
 import { ErroredRecord } from "../../local/services/types";
 import { sanitizeRecord } from "backend/apiClient/upsertApiRecord";
-import { Timestamp } from "firebase/firestore";
+import { Timestamp } from "services/backend/firestore";
 import { EnvironmentVariables } from "backend/environment/types";
 import { isApiCollection } from "features/apiClient/screens/apiClient/utils";
 import { omit } from "lodash";

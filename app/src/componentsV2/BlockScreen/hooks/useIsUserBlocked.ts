@@ -1,6 +1,5 @@
-import firebaseApp from "firebase";
-import { getDatabase, onValue, ref } from "firebase/database";
-import { doc, getFirestore, onSnapshot } from "firebase/firestore";
+import { getDatabase, onValue, ref } from "services/backend/database";
+import { doc, getFirestore, onSnapshot } from "services/backend/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
@@ -69,7 +68,7 @@ export const useIsUserBlocked = () => {
       return;
     }
 
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const unsubscribeListener = onSnapshot(doc(db, "users", uid), (doc) => {
       if (doc.exists()) {
         const userDetails = doc.data();

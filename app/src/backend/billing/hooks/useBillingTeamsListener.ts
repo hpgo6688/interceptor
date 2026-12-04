@@ -1,10 +1,8 @@
 import { useCallback, useEffect } from "react";
-import firebaseApp from "../../../firebase";
 import { useSelector, useDispatch } from "react-redux";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
-import { collection, getDocs, getFirestore, onSnapshot, query, where } from "firebase/firestore";
+import { collection, getDocs, getFirestore, onSnapshot, query, where } from "services/backend/firestore";
 import { BillingTeamDetails } from "features/settings/components/BillingTeam/types";
-import { getAuth } from "firebase/auth";
 import { billingActions } from "store/features/billing/slice";
 import { getBillingTeamMembersProfile } from "..";
 import Logger from "lib/logger";
@@ -39,7 +37,7 @@ export const useBillingTeamsListener = () => {
       return;
     }
     const domain = getDomainFromEmail(user?.details?.profile?.email);
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const billingTeamsQuery = query(
       collection(db, "billing"),
       where(`members.${user?.details?.profile?.uid}`, "!=", null)
@@ -98,12 +96,9 @@ export const useBillingTeamsListener = () => {
     fetchAndDispatchBillingTeamMembersProfile,
   ]);
 
+  // Billing team membership used to be a Backend custom claim. Billing is not enabled yet, so there is nothing to refresh.
   const refreshUserToken = async () => {
-    return getAuth(firebaseApp)
-      .currentUser?.getIdTokenResult(true)
-      .then(() => {
-        Logger.log("token refreshed for billing team custom claim");
-      });
+    Logger.log("[billing] token refresh skipped: billing is not enabled");
   };
 
   useEffect(() => {

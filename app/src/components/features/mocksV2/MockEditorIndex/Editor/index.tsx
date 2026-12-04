@@ -66,7 +66,7 @@ const MockEditor: React.FC<Props> = ({
 
   const areLogsVisible = useFeatureValue("mock_logs", false);
 
-  const [id] = useState<string>(mockData.id); // No need to edit this. Set by firebase
+  const [id] = useState<string>(mockData.id); // No need to edit this. Set by backend
   const [type] = useState<MockType>(mockData?.type || mockType);
   const [name, setName] = useState<string>(mockData.name);
   const [desc, setDesc] = useState<string>(mockData.desc);

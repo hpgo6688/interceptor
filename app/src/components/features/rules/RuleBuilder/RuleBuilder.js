@@ -193,7 +193,7 @@ const RuleBuilder = (props) => {
   }, [MODE, dispatch, hasRuleToEditIdChanged]);
 
   // Clear currently-selected-rule when URL is changed.
-  // This is imp since changing url from http://localhost:3000/rules/editor/edit/Redirect_s8g1y to http://localhost:3000/rules/editor/create/Redirect won't cause the parent component to re-render, so we need to handle it specifically.
+  // This is imp since changing url from http://localhost:41237/rules/editor/edit/Redirect_s8g1y to http://localhost:41237/rules/editor/create/Redirect won't cause the parent component to re-render, so we need to handle it specifically.
   useEffect(() => {
     // https://stackoverflow.com/questions/39288915/detect-previous-path-in-react-router
     // prevPath will be sent by ProLayout navigation menu item

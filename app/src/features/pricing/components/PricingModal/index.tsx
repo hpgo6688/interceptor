@@ -8,7 +8,7 @@ import { CloseOutlined } from "@ant-design/icons";
 import { IoIosArrowDropright } from "@react-icons/all-files/io/IoIosArrowDropright";
 import { IoIosArrowDropleft } from "@react-icons/all-files/io/IoIosArrowDropleft";
 import { RQButton } from "lib/design-system/components";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { Checkout } from "./Checkout";
 import { trackPricingModalPlansViewed } from "features/pricing/analytics";
 import { redirectToUrl } from "utils/RedirectionUtils";

@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getDoc, getFirestore } from "firebase/firestore";
+import { doc, getDoc, getFirestore } from "services/backend/firestore";
 import { User } from "../models/users";
 
 export const getUser = async (userId: string): Promise<User | undefined> => {
@@ -7,13 +6,13 @@ export const getUser = async (userId: string): Promise<User | undefined> => {
     return undefined;
   }
 
-  const user = await getUserFromFirebase(userId);
+  const user = await getUserFromBackend(userId);
 
   return user;
 };
 
-const getUserFromFirebase = async (userId: string): Promise<User | undefined> => {
-  const db = getFirestore(firebaseApp);
+const getUserFromBackend = async (userId: string): Promise<User | undefined> => {
+  const db = getFirestore();
   const docRef = doc(db, "users", userId);
 
   const snapshot = await getDoc(docRef);

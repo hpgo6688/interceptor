@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { Dropdown, DropDownProps, Menu, Spin, Typography } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
 import "./memberActionsDropdown.css";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { toast } from "utils/Toast";
 import { HiOutlineDotsVertical } from "@react-icons/all-files/hi/HiOutlineDotsVertical";
 import RemoveUserModal from "../../MembersDetails/TeamMembersTable/RemoveUserModal";

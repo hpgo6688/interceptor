@@ -1,7 +1,6 @@
-import firebaseApp from "../../../../../../firebase";
 import { COLLECTION_NAME } from "backend/sessionRecording/constants";
 import { SessionRecordingMetadata } from "features/sessionBook/types";
-import { collection, doc, getFirestore, updateDoc } from "firebase/firestore";
+import { collection, doc, getFirestore, updateDoc } from "services/backend/firestore";
 import {
   trackSessionRecordingDescriptionUpdated,
   trackSessionRecordingNameUpdated,
@@ -34,7 +33,7 @@ export const updateSessionRecordingProperties = async (
   id: string,
   partialUpdateObject: Partial<SessionRecordingMetadata>
 ) => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   partialUpdateObject.updatedTs = Date.now();
   partialUpdateObject.lastUpdatedBy = userId;
   await updateDoc(doc(collection(db, COLLECTION_NAME), id), partialUpdateObject);

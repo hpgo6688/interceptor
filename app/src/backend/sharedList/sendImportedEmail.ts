@@ -1,5 +1,5 @@
 import { Rule } from "@requestly/shared/types/entities/rules";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 
 export const sendSharedListImportedEmail = (email: string, url: string, rules: Rule[], sharedListId: string) => {
   const sendSharedListImportAsEmail = httpsCallable(getFunctions(), "sharedLists-sendSharedListImportAsEmail");

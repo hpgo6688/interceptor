@@ -2,7 +2,7 @@ import { Form, Input, Result, Spin } from "antd";
 import { RQButton, RQModal } from "lib/design-system/components";
 import React, { useState } from "react";
 import { generateSupportTicketNumber } from "utils/Misc";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { EVENTS, trackBuyAdditionalUsersFormSubmitted } from "./analytics";
 
 const BuyAdditionalSeatsModal = ({ isOpen, handleToggleModal }) => {

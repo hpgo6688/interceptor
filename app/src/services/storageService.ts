@@ -1,5 +1,4 @@
-import firebaseApp from "../firebase";
-import { getBlob, getStorage, ref, uploadBytes } from "firebase/storage";
+import { getBlob, getStorage, ref, uploadBytes } from "services/backend/storage";
 
 /**
  * Creates/Updates file in cloud bucket
@@ -24,7 +23,7 @@ export const createFile = async (name: string, type: string, data: string, fileP
  * @param filePath /users/{uid}/mockBody/{mockId}/fileName
  */
 export const uploadFile = async (file: File, filePath: string): Promise<string | null> => {
-  const storage = getStorage(firebaseApp);
+  const storage = getStorage();
   const storageRef = ref(storage, filePath);
 
   try {
@@ -36,7 +35,7 @@ export const uploadFile = async (file: File, filePath: string): Promise<string |
 };
 
 export const getFile = async (filePath: string) => {
-  const storage = getStorage(firebaseApp);
+  const storage = getStorage();
   const storageRef = ref(storage, filePath);
 
   try {

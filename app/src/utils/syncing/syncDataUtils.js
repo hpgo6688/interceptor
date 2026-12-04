@@ -1,4 +1,4 @@
-import { getValueAsPromise, updateValueAsPromise } from "../../actions/FirebaseActions";
+import { getValueAsPromise, updateValueAsPromise } from "../../actions/AccountActions";
 import { StorageService } from "../../init";
 import { trackSyncCompleted, trackSyncTriggered } from "modules/analytics/events/features/syncing";
 import { getAllRulesAndGroups, getAllRulesAndGroupsIds } from "../rules/misc";
@@ -95,7 +95,7 @@ const preventWorkspaceSyncWrite = async (key, latestRules, objectId, uid, remote
   if (typeof remoteRecords?.[objectId]?.[key] !== "undefined") {
     // This means some data does actually exist
     // Override "latestRules" with that data
-    // (Why latestRules?  - since because latestRules is what actually going to be set on firebase teams node)
+    // (Why latestRules?  - since because latestRules is what actually going to be set on backend teams node)
     latestRules[objectId][key] = remoteRecords[objectId][key];
   } else {
     // This means this key never existed
@@ -159,14 +159,14 @@ export const updateUserSyncRecords = async (uid, records, appMode, options) => {
       syncPath = getTeamSyncPath(targetWorkspaceId);
     }
   }
-  let rulesToWriteToFirebase = latestRules;
+  let rulesToWriteToBackend = latestRules;
   // @nsr: Updates might lead to conflicts if not 100% rolled to all the users using compressed rules
   if (growthbook.isOn(FEATURES.COMPRESS_RULE_PAIRS)) {
-    rulesToWriteToFirebase = compressRecords(latestRules);
+    rulesToWriteToBackend = compressRecords(latestRules);
   }
 
   try {
-    await updateValueAsPromise(syncPath, rulesToWriteToFirebase);
+    await updateValueAsPromise(syncPath, rulesToWriteToBackend);
   } catch (error) {
     Logger.error("err update sync records", error);
   }
@@ -195,7 +195,6 @@ export const removeUserSyncRecords = (uid, recordIds) => {
   return new Promise((resolve, reject) => {
     // null is passed to update Value as no node ref is
     // required when deleting multiple value using update function
-    // reference: https://firebase.google.com/docs/database/web/read-and-write#:~:text=You%20can%20use-,this,-technique%20with%20update
     updateValueAsPromise(null, recordIdsObject)
       .then(() => resolve())
       .catch((e) => reject(JSON.stringify(e) + "err remove sync records"));
@@ -304,16 +303,16 @@ export const saveRecords = (records, appMode) => {
   return StorageService(appMode).saveMultipleRulesOrGroups(records);
 };
 
-export const syncToLocalFromFirebase = async (allSyncedRecords, appMode, uid) => {
-  // dump the entire firebase node in the storage
+export const syncToLocalFromBackend = async (allSyncedRecords, appMode, uid) => {
+  // dump the entire backend node in the storage
   trackSyncTriggered(uid, allSyncedRecords.length, SYNC_CONSTANTS.SYNC_ALL_RECORDS_TO_LOCAL);
 
   // START - Handles the case where a rule/group is delete from the cloud but still might exist locally
-  const recordIdsOnFirebase = allSyncedRecords.map((object) => object.id);
+  const recordIdsOnBackend = allSyncedRecords.map((object) => object.id);
   const recordIdsInStorage = await getAllRulesAndGroupsIds(appMode);
-  const recordsThatShouldBeDeletedFromLocal = recordIdsInStorage.filter((x) => !recordIdsOnFirebase.includes(x));
+  const recordsThatShouldBeDeletedFromLocal = recordIdsInStorage.filter((x) => !recordIdsOnBackend.includes(x));
   if (!isEmpty(recordsThatShouldBeDeletedFromLocal)) {
-    Logger.log("Removing storage in syncToLocalFromFirebase");
+    Logger.log("Removing storage in syncToLocalFromBackend");
     await clientStorageService.removeStorageObjects(recordsThatShouldBeDeletedFromLocal);
   }
 
@@ -350,7 +349,7 @@ export const syncToLocalFromFirebase = async (allSyncedRecords, appMode, uid) =>
   }
   // END - Handle prevention of syncing of isFavourite and syncRuleStatus
 
-  Logger.log("Writing storage in syncToLocalFromFirebase");
+  Logger.log("Writing storage in syncToLocalFromBackend");
   await clientRuleStorageService.saveMultipleRulesOrGroups(allSyncedRecords);
   return updateLastSyncedTS(appMode);
 };
@@ -372,30 +371,30 @@ export const checkIfNoUpdateHasBeenPerformedSinceLastSync = async (appMode) => {
 
 // Merge them both
 // If same id, retain the one with newer modification date, delete the other one
-export const mergeRecords = (firebaseRecords, localRecords) => {
+export const mergeRecords = (backendRecords, localRecords) => {
   const mergedRecords = [...localRecords];
 
-  firebaseRecords.forEach((firebaseRecord) => {
-    const duplicateLocalIndex = mergedRecords.findIndex((data) => data.id === firebaseRecord.id);
+  backendRecords.forEach((backendRecord) => {
+    const duplicateLocalIndex = mergedRecords.findIndex((data) => data.id === backendRecord.id);
     if (duplicateLocalIndex !== -1) {
       const duplicateLocalRecord = mergedRecords[duplicateLocalIndex];
-      if (!duplicateLocalRecord.modificationDate || !firebaseRecord.modificationDate) {
+      if (!duplicateLocalRecord.modificationDate || !backendRecord.modificationDate) {
         return;
       }
-      if (duplicateLocalRecord.modificationDate < firebaseRecord.modificationDate) {
-        mergedRecords.splice(duplicateLocalIndex, 1, firebaseRecord);
+      if (duplicateLocalRecord.modificationDate < backendRecord.modificationDate) {
+        mergedRecords.splice(duplicateLocalIndex, 1, backendRecord);
       }
     } else {
-      return mergedRecords.push(firebaseRecord);
+      return mergedRecords.push(backendRecord);
     }
   });
   return mergedRecords;
 };
 
 // assumption: Only rule/group "status" and "isFavourite" can cause a conflict. Prioritize local status
-export const handleLocalConflicts = (firebaseRecords, localRecords) => {
-  const firebaseRecordsCopy = _.cloneDeep(firebaseRecords) || [];
-  const output = firebaseRecordsCopy.map((objectItem) => {
+export const handleLocalConflicts = (backendRecords, localRecords) => {
+  const backendRecordsCopy = _.cloneDeep(backendRecords) || [];
+  const output = backendRecordsCopy.map((objectItem) => {
     const localRecordIndex = localRecords.findIndex((record) => record.id === objectItem.id);
     if (localRecordIndex !== -1) {
       // record exists in local
@@ -436,7 +435,7 @@ export const getLocalSessionRecordingPageConfig = (appMode) => {
   });
 };
 
-export const syncSessionRecordingPageConfigToFirebase = async (uid, appMode) => {
+export const syncSessionRecordingPageConfigToBackend = async (uid, appMode) => {
   const pageConfig = await getLocalSessionRecordingPageConfig(appMode);
 
   trackSyncTriggered(uid, 1, SYNC_CONSTANTS.SESSION_PAGE_CONFIG);
@@ -464,20 +463,20 @@ export const mergeAndSyncRecordingPageSources = async (uid, appMode) => {
   ];
   let mergedPageSources;
 
-  const firebaseSessionRecordingPageConfig = await getSyncedSessionRecordingPageConfig(uid);
+  const backendSessionRecordingPageConfig = await getSyncedSessionRecordingPageConfig(uid);
   const localSessionRecordingPageConfig = await getLocalSessionRecordingPageConfig(appMode);
 
-  const firebasePageSources = firebaseSessionRecordingPageConfig?.pageSources || [];
+  const backendPageSources = backendSessionRecordingPageConfig?.pageSources || [];
   const localPageSources = localSessionRecordingPageConfig?.pageSources || [];
 
-  if (isEqual(allPagesSourceData, firebasePageSources) || isEqual(allPagesSourceData, localPageSources)) {
+  if (isEqual(allPagesSourceData, backendPageSources) || isEqual(allPagesSourceData, localPageSources)) {
     mergedPageSources = allPagesSourceData;
   } else {
-    mergedPageSources = uniqWith([...firebasePageSources, ...localPageSources], isEqual);
+    mergedPageSources = uniqWith([...backendPageSources, ...localPageSources], isEqual);
   }
 
   const mergedPageSourcesConfig = {
-    ...firebaseSessionRecordingPageConfig,
+    ...backendSessionRecordingPageConfig,
     pageSources: mergedPageSources,
   };
 

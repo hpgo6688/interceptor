@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { Col, Row, Input, Divider, Typography, Switch, Space } from "antd";
-//Firebase
-import { getFunctions, httpsCallable } from "firebase/functions";
+//Backend
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { RQButton } from "lib/design-system/components";
 import CopyButton from "components/misc/CopyButton";
 import { toast } from "utils/Toast";

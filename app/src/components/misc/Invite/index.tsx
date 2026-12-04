@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import AcceptInvite from "./AcceptInvite";
 import InviteNotFound from "./InviteNotFound";
 import BadLoginInvite from "./BadLoginInvite";

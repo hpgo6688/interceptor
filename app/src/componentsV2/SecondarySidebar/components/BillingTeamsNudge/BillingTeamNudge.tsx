@@ -8,7 +8,7 @@ import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { getCompanyNameFromEmail, getPrettyPlanName } from "utils/FormattingHelper";
 import { getAvailableBillingTeams, getBillingTeamMemberById } from "store/features/billing/selectors";
 import PATHS from "config/constants/sub/paths";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { globalActions } from "store/slices/global/slice";
 import { MdCheckCircleOutline } from "@react-icons/all-files/md/MdCheckCircleOutline";
 import { MdErrorOutline } from "@react-icons/all-files/md/MdErrorOutline";

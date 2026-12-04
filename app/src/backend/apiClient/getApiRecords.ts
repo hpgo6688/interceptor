@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { collection, getDocs, getFirestore, query, where } from "firebase/firestore";
+import { collection, getDocs, getFirestore, query, where } from "services/backend/firestore";
 import { RQAPI } from "features/apiClient/types";
 import Logger from "lib/logger";
 import { patchMissingIdInVariables } from "./utils";
@@ -30,14 +29,14 @@ export const getApiRecords = async (ownerId: string): Promise<{ success: boolean
     return { success: false, data: [] };
   }
 
-  const result = await getApiRecordsFromFirebase(ownerId);
+  const result = await getApiRecordsFromBackend(ownerId);
   return patchCollectionVariablesMissingId(result);
 };
 
-const getApiRecordsFromFirebase = async (
+const getApiRecordsFromBackend = async (
   ownerId: string
 ): Promise<{ success: boolean; data: RQAPI.ApiClientRecord[] }> => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const rootApiRecordsRef = collection(db, "apis");
 
   try {

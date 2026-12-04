@@ -4,7 +4,7 @@ import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { Row, Avatar, Typography } from "antd";
 import { RQButton } from "lib/design-system/components";
 import { CloseOutlined } from "@ant-design/icons";
-import { httpsCallable, getFunctions } from "firebase/functions";
+import { httpsCallable, getFunctions } from "services/backend/functions";
 import { getPendingInvites } from "backend/workspace";
 import { getDomainFromEmail } from "utils/FormattingHelper";
 import { isEmailVerified } from "utils/AuthUtils";

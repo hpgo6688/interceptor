@@ -14,7 +14,7 @@ import { trackAppOnboardingStepCompleted } from "features/onboarding/analytics";
 import { getAppMode } from "store/selectors";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { isNull } from "lodash";
-import { sendEmailLinkForSignin } from "actions/FirebaseActions";
+import { sendEmailLinkForSignin } from "actions/AccountActions";
 import { updateTimeToResendEmailLogin } from "components/authentication/AuthForm/MagicAuthLinkModal/actions";
 import Logger from "lib/logger";
 // @ts-ignore

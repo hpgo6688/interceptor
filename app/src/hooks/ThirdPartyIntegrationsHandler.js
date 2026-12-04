@@ -1,23 +1,20 @@
 import { useCallback, useEffect } from "react";
-import firebaseApp from "firebase.js";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { initIntegrations } from "modules/analytics";
 import { useDispatch } from "react-redux";
 import { getUser } from "backend/user/getUser";
-import { getEmailType } from "utils/mailCheckerUtils";
+import { onLocalAuthStateChanged } from "features/localAuth";
 
 const ThirdPartyIntegrationsHandler = () => {
   const dispatch = useDispatch();
   const stableDispatch = useCallback(dispatch, [dispatch]);
 
   useEffect(() => {
-    const auth = getAuth(firebaseApp);
-    onAuthStateChanged(auth, async (user) => {
+    return onLocalAuthStateChanged(async (user) => {
       if (user) {
-        const userDetails = await getUser(user.uid);
+        // Local accounts have no email, so there is no email type.
+        const userDetails = await getUser(user.uid).catch(() => null);
         const browserstackId = userDetails?.browserstackId ?? "";
-        const emailType = await getEmailType(user.email);
-        initIntegrations({ ...user, emailType, browserstackId }, stableDispatch);
+        initIntegrations({ ...user, emailType: null, browserstackId }, stableDispatch);
       } else {
         initIntegrations(user, stableDispatch);
       }

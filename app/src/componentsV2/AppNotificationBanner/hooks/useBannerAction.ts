@@ -5,7 +5,7 @@ import { globalActions } from "store/slices/global/slice";
 import { redirectToUrl } from "utils/RedirectionUtils";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import LINKS from "config/constants/sub/links";
-import { httpsCallable, getFunctions } from "firebase/functions";
+import { httpsCallable, getFunctions } from "services/backend/functions";
 import { toast } from "utils/Toast";
 import { trackCheckoutFailedEvent, trackCheckoutInitiated } from "modules/analytics/events/misc/business/checkout";
 import STORAGE from "config/constants/sub/storage";
@@ -21,7 +21,7 @@ export const useBannerAction = (
   const dispatch = useDispatch();
   const user = useSelector(getUserAuthDetails);
   const appMode = useSelector(getAppMode);
-  const firebaseFunction = getFunctions();
+  const backendFunction = getFunctions();
 
   const actionMap: Record<BANNER_ACTIONS, BannerActionConfig> = useMemo(
     () => ({
@@ -117,7 +117,7 @@ export const useBannerAction = (
         label: "See details",
         type: "primary",
         onClick: () => {
-          const manageSubscription = httpsCallable(firebaseFunction, "subscription-manageSubscription");
+          const manageSubscription = httpsCallable(backendFunction, "subscription-manageSubscription");
 
           manageSubscription({
             planName: user?.details?.planDetails?.planName,
@@ -149,7 +149,7 @@ export const useBannerAction = (
         },
       },
     }),
-    [dispatch, firebaseFunction, user?.details?.planDetails, setIsRequestAccessModalOpen, appMode]
+    [dispatch, backendFunction, user?.details?.planDetails, setIsRequestAccessModalOpen, appMode]
   );
 
   return actions.map((action) => actionMap[action]).filter(Boolean);

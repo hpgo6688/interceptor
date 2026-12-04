@@ -4,8 +4,7 @@ import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import Logger from "lib/logger";
 import { globalActions } from "store/slices/global/slice";
 import { Tooltip } from "antd";
-import firebaseApp from "../../../../firebase";
-import { doc, getDoc, getFirestore } from "firebase/firestore";
+import { doc, getDoc, getFirestore } from "services/backend/firestore";
 import APP_CONSTANTS from "config/constants";
 import { SOURCE } from "modules/analytics/events/common/constants";
 import "./premiumPlanBadge.scss";
@@ -43,7 +42,7 @@ const PremiumPlanBadge = () => {
   useEffect(() => {
     if (!activeWorkspaceId) return;
 
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const teamsRef = doc(db, "teams", activeWorkspaceId);
 
     getDoc(teamsRef)

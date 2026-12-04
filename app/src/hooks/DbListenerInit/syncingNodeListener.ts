@@ -1,7 +1,7 @@
 import { Dispatch } from "redux";
-import { DataSnapshot, DatabaseReference } from "firebase/database";
-import { onValue, get } from "firebase/database";
-import { getNodeRef } from "../../actions/FirebaseActions";
+import { DataSnapshot, DatabaseReference } from "services/backend/database";
+import { onValue, get } from "services/backend/database";
+import { getNodeRef } from "../../actions/AccountActions";
 import { globalActions } from "store/slices/global/slice";
 import { isLocalStoragePresent } from "utils/AppUtils";
 import { throttle } from "lodash";
@@ -9,7 +9,7 @@ import Logger from "lib/logger";
 import {
   parseRemoteRecords,
   getRecordsSyncPath,
-  syncToLocalFromFirebase,
+  syncToLocalFromBackend,
   mergeRecords,
   getAllLocalRecords,
   checkIfNoUpdateHasBeenPerformedSinceLastSync,
@@ -68,25 +68,25 @@ const setLastSyncTarget = async (
 };
 
 /**
- * Merges local and Firebase records and updates Firebase with the merged data.
+ * Merges local and Backend records and updates Backend with the merged data.
  *
  * @param {('EXTENSION' | 'DESKTOP')} appMode Current mode of the app.
- * @param recordsOnFirebase - The records currently stored on Firebase.
- * @returns Promise of merged records after syncing them with Firebase.
+ * @param recordsOnBackend - The records currently stored on Backend.
+ * @returns Promise of merged records after syncing them with Backend.
  */
-export const mergeRecordsAndSaveToFirebase = async (
+export const mergeRecordsAndSaveToBackend = async (
   appMode: "EXTENSION" | "DESKTOP",
-  recordsOnFirebase: Record<string, any>[]
+  recordsOnBackend: Record<string, any>[]
 ): Promise<Record<string, any>[]> => {
   // Fetch all local records based on the current application mode
   const localRecords: Record<string, any>[] = await getAllLocalRecords(appMode);
   // todo @nsr: remove, just tracking count for now
-  console.log("[DEBUG] mergeRecordsAndSaveToFirebase - length of local", localRecords?.length ?? 0);
-  console.log("[DEBUG] mergeRecordsAndSaveToFirebase - length of recordsOnFirebase", recordsOnFirebase?.length ?? 0);
+  console.log("[DEBUG] mergeRecordsAndSaveToBackend - length of local", localRecords?.length ?? 0);
+  console.log("[DEBUG] mergeRecordsAndSaveToBackend - length of recordsOnBackend", recordsOnBackend?.length ?? 0);
 
-  // Merge the records from Firebase with the local records
-  const mergedRecords: Record<string, any>[] = mergeRecords(recordsOnFirebase, localRecords);
-  console.log("[DEBUG] mergeRecordsAndSaveToFirebase - length of merged", mergedRecords?.length ?? 0);
+  // Merge the records from Backend with the local records
+  const mergedRecords: Record<string, any>[] = mergeRecords(recordsOnBackend, localRecords);
+  console.log("[DEBUG] mergeRecordsAndSaveToBackend - length of merged", mergedRecords?.length ?? 0);
 
   // Format the merged records into an object where the keys are the record IDs
   const formattedObject: Record<string, any> = mergedRecords.reduce(
@@ -99,7 +99,7 @@ export const mergeRecordsAndSaveToFirebase = async (
     {}
   );
 
-  // Sync the formatted records with Firebase
+  // Sync the formatted records with Backend
   await doSyncRecords(formattedObject, SYNC_CONSTANTS.SYNC_TYPES.UPDATE_RECORDS as SyncType, appMode, {
     forceSync: true,
   });
@@ -107,23 +107,23 @@ export const mergeRecordsAndSaveToFirebase = async (
 };
 
 /**
- * Resolves local conflicts and saves the records to Firebase.
+ * Resolves local conflicts and saves the records to Backend.
  *
  * @param {('EXTENSION' | 'DESKTOP')} appMode Current mode of the app.
- * @param {Array<any>} recordsOnFirebase - The records currently on Firebase.
+ * @param {Array<any>} recordsOnBackend - The records currently on Backend.
  * @returns {Promise<Array<any>>} The resolved records.
  */
-const resolveLocalConflictsAndSaveToFirebase = async (
+const resolveLocalConflictsAndSaveToBackend = async (
   appMode: "EXTENSION" | "DESKTOP",
-  recordsOnFirebase: any[]
+  recordsOnBackend: any[]
 ): Promise<any[]> => {
   const localRecords: any[] = await getAllLocalRecords(appMode, false);
-  const resolvedRecords: any[] = handleLocalConflicts(recordsOnFirebase, localRecords);
+  const resolvedRecords: any[] = handleLocalConflicts(recordsOnBackend, localRecords);
 
-  console.log("[DEBUG] resolveLocalConflictsAndSaveToFirebase - length of local", localRecords?.length ?? 0);
-  console.log("[DEBUG] resolveLocalConflictsAndSaveToFirebase - length of resolved", resolvedRecords?.length ?? 0);
+  console.log("[DEBUG] resolveLocalConflictsAndSaveToBackend - length of local", localRecords?.length ?? 0);
+  console.log("[DEBUG] resolveLocalConflictsAndSaveToBackend - length of resolved", resolvedRecords?.length ?? 0);
 
-  // Write to firebase
+  // Write to backend
   const formattedObject: { [key: string]: any } = {};
   resolvedRecords.forEach((object) => {
     if (object && object.id) formattedObject[object.id] = object;
@@ -141,7 +141,7 @@ const resolveLocalConflictsAndSaveToFirebase = async (
  * @param uid - User identifier.
  * @param {('EXTENSION' | 'DESKTOP')} appMode Current mode of the app.
  * @param dispatch - Redux dispatch function.
- * @param updatedFirebaseRecords - Newly updated records from Firebase.
+ * @param updatedBackendRecords - Newly updated records from Backend.
  * @param syncTarget - Target for synchronization.
  * @param team_id - Team identifier.
  */
@@ -149,7 +149,7 @@ export const doSync = async (
   uid: string,
   appMode: "EXTENSION" | "DESKTOP",
   dispatch: Function,
-  updatedFirebaseRecords: Record<string, any>,
+  updatedBackendRecords: Record<string, any>,
   syncTarget: "teamSync" | "sync",
   team_id: string
 ): Promise<void> => {
@@ -163,26 +163,26 @@ export const doSync = async (
   let consistencyCheckPassed: boolean =
     (syncTarget === "teamSync" && lastSyncTarget === team_id) || (syncTarget === "sync" && lastSyncTarget === uid);
 
-  let allSyncedRecords: Record<string, any>[] = await parseRemoteRecords(appMode, updatedFirebaseRecords);
+  let allSyncedRecords: Record<string, any>[] = await parseRemoteRecords(appMode, updatedBackendRecords);
 
   if (!consistencyCheckPassed) {
     // Merge records
-    allSyncedRecords = await mergeRecordsAndSaveToFirebase(appMode, allSyncedRecords);
+    allSyncedRecords = await mergeRecordsAndSaveToBackend(appMode, allSyncedRecords);
     await setLastSyncTarget(appMode, syncTarget, uid, team_id);
   } else {
     // At this stage we are sure that we want to sync with this target only, target is consistent
     // Now let's check if there are any local update that we should prioritize
     const tsResult: boolean = await checkIfNoUpdateHasBeenPerformedSinceLastSync(appMode);
     if (!tsResult) {
-      // This means some updates have been performed locally and they have not been synced with firebase yet
+      // This means some updates have been performed locally and they have not been synced with backend yet
       // Handle conflicts
-      allSyncedRecords = await resolveLocalConflictsAndSaveToFirebase(appMode, allSyncedRecords);
+      allSyncedRecords = await resolveLocalConflictsAndSaveToBackend(appMode, allSyncedRecords);
       await setLastSyncTarget(appMode, syncTarget, uid, team_id);
     }
   }
 
   // Write to local
-  await syncToLocalFromFirebase(allSyncedRecords, appMode, uid);
+  await syncToLocalFromBackend(allSyncedRecords, appMode, uid);
   trackSyncCompleted(uid);
   window.isFirstSyncComplete = true;
 
@@ -192,10 +192,10 @@ export const doSync = async (
 
   // Fetch Session Recording
   if (appMode === "EXTENSION") {
-    const sessionRecordingConfigOnFirebase: Record<string, any> | null = await getSyncedSessionRecordingPageConfig(uid);
+    const sessionRecordingConfigOnBackend: Record<string, any> | null = await getSyncedSessionRecordingPageConfig(uid);
     const localSessionRecordingConfig = await clientSessionRecordingStorageService.getSessionRecordingConfig();
     saveSessionRecordingPageConfigLocallyWithoutSync(
-      sessionRecordingConfigOnFirebase ? sessionRecordingConfigOnFirebase : localSessionRecordingConfig,
+      sessionRecordingConfigOnBackend ? sessionRecordingConfigOnBackend : localSessionRecordingConfig,
       appMode
     );
 
@@ -209,9 +209,9 @@ export const doSync = async (
 };
 
 /** Trottled version of the doSync function */
-export const doSyncThrottled = throttle((uid, appMode, dispatch, updatedFirebaseRecords, syncTarget, team_id) => {
+export const doSyncThrottled = throttle((uid, appMode, dispatch, updatedBackendRecords, syncTarget, team_id) => {
   console.log("[DEBUG] doSyncThrottled in action");
-  doSync(uid, appMode, dispatch, updatedFirebaseRecords, syncTarget, team_id);
+  doSync(uid, appMode, dispatch, updatedBackendRecords, syncTarget, team_id);
 }, 5000);
 
 export const resetSyncThrottle = () => {
@@ -228,7 +228,7 @@ export const resetSyncThrottle = () => {
  *
  * @param {Object} params - The parameters for the function.
  * @param {Function} params.dispatch - Dispatch function to manage the state.
- * @param {Record<string, any>} params.latestFirebaseRecords - Most recent records fetched from Firebase.
+ * @param {Record<string, any>} params.latestBackendRecords - Most recent records fetched from Backend.
  * @param {string} params.uid - User ID.
  * @param {string} params.team_id - Team ID.
  * @param {('EXTENSION' | 'DESKTOP')}  params.appMode - Current mode of the app.
@@ -238,14 +238,14 @@ export const resetSyncThrottle = () => {
  */
 export const invokeSyncingIfRequired = async ({
   dispatch,
-  latestFirebaseRecords,
+  latestBackendRecords,
   uid,
   team_id,
   appMode,
   isSyncEnabled,
 }: {
   dispatch: Function;
-  latestFirebaseRecords?: Record<string, any>;
+  latestBackendRecords?: Record<string, any>;
   uid?: string;
   team_id?: string;
   appMode?: "EXTENSION" | "DESKTOP";
@@ -261,10 +261,10 @@ export const invokeSyncingIfRequired = async ({
   }
 
   const syncTarget = getSyncTarget(team_id);
-  // If latestFirebaseRecords are given, means invoked for the newer time. If not given, means sync is invoked for the first time
-  let updatedFirebaseRecords = latestFirebaseRecords
-    ? latestFirebaseRecords
-    : await fetchInitialFirebaseRecords(syncTarget, uid, team_id);
+  // If latestBackendRecords are given, means invoked for the newer time. If not given, means sync is invoked for the first time
+  let updatedBackendRecords = latestBackendRecords
+    ? latestBackendRecords
+    : await fetchInitialBackendRecords(syncTarget, uid, team_id);
 
   if (!isLocalStoragePresent(appMode)) {
     // Just refresh the rules table in this case
@@ -276,23 +276,23 @@ export const invokeSyncingIfRequired = async ({
 
   if (Date.now() - window.syncThrottleTimerStart > waitPeriod) {
     console.log("[DEBUG] invokeSyncingIfRequired - doSyncThrottled");
-    doSyncThrottled(uid, appMode, dispatch, updatedFirebaseRecords, syncTarget, team_id);
+    doSyncThrottled(uid, appMode, dispatch, updatedBackendRecords, syncTarget, team_id);
   } else {
     resetSyncThrottle();
-    doSync(uid, appMode, dispatch, updatedFirebaseRecords, syncTarget, team_id);
+    doSync(uid, appMode, dispatch, updatedBackendRecords, syncTarget, team_id);
   }
 };
 
 /**
- * Fetches initial Firebase records for first time sync.
+ * Fetches initial Backend records for first time sync.
  *
  * @param {string} syncTarget - Sync target for fetching records.
  * @param {string} uid - User ID.
  * @param {string} team_id - Team ID.
  *
- * @returns {Promise<Record<string, any>>} - Returns a Promise that resolves to the fetched Firebase records.
+ * @returns {Promise<Record<string, any>>} - Returns a Promise that resolves to the fetched Backend records.
  */
-const fetchInitialFirebaseRecords = async (
+const fetchInitialBackendRecords = async (
   syncTarget: "teamSync" | "sync",
   uid: string,
   team_id: string
@@ -373,7 +373,7 @@ const syncingNodeListener = (
         onValue(syncNodeRef, async (snap: Snapshot) => {
           await invokeSyncingIfRequired({
             dispatch,
-            latestFirebaseRecords: decompressRecords(snap.val()),
+            latestBackendRecords: decompressRecords(snap.val()),
             uid,
             team_id,
             appMode,
@@ -389,7 +389,7 @@ const syncingNodeListener = (
         onValue(syncNodeRef, async (snap: Snapshot) => {
           await callInvokeSyncingIfRequiredIfNotCalledRecently({
             dispatch,
-            latestFirebaseRecords: decompressRecords(snap.val()),
+            latestBackendRecords: decompressRecords(snap.val()),
             uid,
             team_id,
             appMode,

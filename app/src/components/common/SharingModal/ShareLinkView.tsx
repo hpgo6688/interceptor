@@ -10,7 +10,7 @@ import { getFormattedDate } from "utils/DateTimeUtils";
 import { getSharedListURL } from "utils/PathUtils";
 import { toast } from "utils/Toast";
 import { trackRQLastActivity } from "utils/AnalyticsUtils";
-import { httpsCallable, getFunctions } from "firebase/functions";
+import { httpsCallable, getFunctions } from "services/backend/functions";
 import { AiFillCheckCircle } from "@react-icons/all-files/ai/AiFillCheckCircle";
 import { AiOutlineInfoCircle } from "@react-icons/all-files/ai/AiOutlineInfoCircle";
 import { FaSpinner } from "@react-icons/all-files/fa/FaSpinner";

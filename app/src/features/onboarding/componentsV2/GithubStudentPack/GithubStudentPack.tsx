@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { RQButton } from "lib/design-system-v2/components";
-import { authorizeWithGithub } from "actions/FirebaseActions";
-import { getFunctions, httpsCallable } from "@firebase/functions";
+import { authorizeWithGithub } from "actions/AccountActions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { toast } from "utils/Toast";
 import { useDispatch, useSelector } from "react-redux";
 import "./githubStudentPack.scss";

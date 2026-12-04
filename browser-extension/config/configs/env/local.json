@@ -1,6 +1,6 @@
 {
-  "WEB_URL": "http://localhost:3000",
-  "SESSIONS_URL": "https://localhost:3000/sessions",
+  "WEB_URL": "http://localhost:41237",
+  "SESSIONS_URL": "https://localhost:41237/sessions",
   "OTHER_WEB_URLS": [
     "https://beta.requestly.io",
     "https://beta.requestly.com",

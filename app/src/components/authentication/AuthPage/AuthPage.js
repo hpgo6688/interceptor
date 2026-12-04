@@ -10,11 +10,6 @@ import AuthForm from "../AuthForm";
 import { redirectToRules } from "../../../utils/RedirectionUtils";
 //CONSTANTS
 import APP_CONSTANTS from "../../../config/constants";
-import { getFunctions, httpsCallable } from "firebase/functions";
-import Logger from "lib/logger";
-import { getAuth, signInWithCustomToken } from "firebase/auth";
-import firebaseApp from "firebase.js";
-
 const { ACTION_LABELS: AUTH_ACTION_LABELS } = APP_CONSTANTS.AUTH;
 
 const AuthPage = (props) => {
@@ -66,32 +61,6 @@ const AuthPage = (props) => {
       stablePostSignInSteps();
     }
   }, [user.loggedIn, stablePostSignInSteps, authMode]);
-
-  useEffect(() => {
-    if (params.get("idToken")) {
-      const authToken = params.get("idToken");
-      const getCustomToken = httpsCallable(getFunctions(), "auth-generateCustomToken");
-      getCustomToken({ refreshToken: authToken })
-        .then((res) => {
-          if (res.data.success) {
-            const auth = getAuth(firebaseApp);
-            signInWithCustomToken(auth, res.data.result.customToken)
-              .then((user) => {
-                // Signed in
-                Logger.log("User signed in with custom token", user);
-              })
-              .catch((error) => {
-                Logger.log("Error signing in with custom token:", error.message);
-              });
-          } else {
-            Logger.log("Error generating custom token:", res.data.result.message);
-          }
-        })
-        .finally(() => {
-          params.delete("idToken");
-        });
-    }
-  }, [params]);
 
   return (
     <React.Fragment>

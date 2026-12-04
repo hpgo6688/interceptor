@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/react";
 import { EnvironmentVariables } from "backend/environment/types";
 import { Authorization } from "features/apiClient/screens/apiClient/components/views/components/request/components/AuthorizationView/types/AuthConfig";
 import { RQAPI } from "features/apiClient/types";
-import { Timestamp } from "firebase/firestore";
+import { Timestamp } from "services/backend/firestore";
 import lodash from "lodash";
 
 export function patchMissingIdInVariables(variables: EnvironmentVariables): EnvironmentVariables {

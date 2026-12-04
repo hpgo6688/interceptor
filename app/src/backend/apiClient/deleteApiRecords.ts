@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getFirestore, Timestamp, writeBatch } from "firebase/firestore";
+import { doc, getFirestore, Timestamp, writeBatch } from "services/backend/firestore";
 import { getOwnerId } from "backend/utils";
 import Logger from "lib/logger";
 import { captureException } from "./utils";
@@ -14,17 +13,17 @@ export const deleteApiRecords = async (
   }
 
   const ownerId = getOwnerId(uid, teamId);
-  const result = await deleteApiRecordsFromFirebase(uid, ownerId, recordIds);
+  const result = await deleteApiRecordsFromBackend(uid, ownerId, recordIds);
   return result;
 };
 
-const deleteApiRecordsFromFirebase = async (
+const deleteApiRecordsFromBackend = async (
   uid: string,
   ownerId: string,
   recordIds: string[]
 ): Promise<{ success: boolean; data: unknown }> => {
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const batch = writeBatch(db);
 
     recordIds.forEach((record) => {

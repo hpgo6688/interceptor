@@ -12,15 +12,9 @@ if [[ -z $2 ]]; then
 fi
 
 if [[ "$env" == "local" ]]; then
-    cd firebase/functions
-    npm run emulator
-    cd ..
-    
-    cd app
-    npm run start-local
-    cd ..
-else 
-    cd app 
-    npm start
-    cd ..
+    # Local username/password backend (Go). See local-auth-server/README.md
+    (cd local-auth-server && go run .) &
 fi
+
+cd app
+npm start

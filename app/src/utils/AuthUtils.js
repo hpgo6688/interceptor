@@ -1,30 +1,21 @@
-import firebaseApp from "../firebase";
-import { getAuth, applyActionCode, sendEmailVerification } from "firebase/auth";
 import { submitAttrUtil } from "./AnalyticsUtils";
 import DataStoreUtils from "./DataStoreUtils";
-import { toast } from "utils/Toast.js";
 import { getDateString } from "./DateTimeUtils";
 import APP_CONSTANTS from "config/constants";
-import {
-  trackEmailVerificationSendAttempted,
-  trackEmailVerificationSendFailed,
-  trackEmailVerificationSendSuccess,
-} from "modules/analytics/events/common/auth/emailVerification";
 import Logger from "lib/logger";
 
 const TRACKING = APP_CONSTANTS.GA_EVENTS;
 
 /**
- * Email verified bool is taken from firebase database instead of data provided by firebase auth api
- * This is done to consider accounts before implementing email verification as email verified
+ * Email verification is not used: accounts are username and password only.
+ * Accounts created before this change are treated as verified.
  * @param {string} userId - user Id
- * @returns {Promise<boolean>} - whether account has received verification link
+ * @returns {Promise<boolean>} - whether the account is verified
  */
 export const isEmailVerified = (userId) => {
   if (!userId) return Promise.resolve(false);
   return DataStoreUtils.getValue(["customProfile", userId, "signup"])
     .then(async (data) => {
-      // considering accounts before implementing email verification
       if (!data) {
         await setEmailVerified(userId, true);
         return true;
@@ -52,51 +43,16 @@ export const setSignupDate = (userId, date) => {
   });
 };
 
-/**
- * Wrapper around firebase auth method `sendEmailVerification`
- * Also set's custom auth details - emailVerified as true in firebase
- * @returns {Promise} - Email Sent
- */
-export const sendVerificationEmail = ({ url }) => {
-  const auth = getAuth(firebaseApp);
-  const user = auth.currentUser;
-  if (user) {
-    return sendEmailVerification(user, {
-      url: url ? url : window.location.href,
-      handleCodeInApp: false,
-    });
-  } else return Promise.reject({ status: false, errorCode: "Could not send Email" });
-};
-export const resendVerificationEmailHandler = async ({ callbackURL = APP_CONSTANTS.PROD_RULES_URL }) => {
-  trackEmailVerificationSendAttempted();
+/** Email verification is not available: accounts have no email address. */
+export const sendVerificationEmail = () =>
+  Promise.reject({ status: false, errorCode: "NOT_AVAILABLE", msg: "Email verification is not available" });
 
-  try {
-    await sendVerificationEmail({
-      url: callbackURL ? callbackURL : APP_CONSTANTS.PROD_RULES_URL,
-      handleCodeInApp: false,
-    });
-    trackEmailVerificationSendSuccess();
-    toast.info("Check your inbox for verification link");
-  } catch (err) {
-    if (err.message) {
-      trackEmailVerificationSendFailed();
-      if (err.message.includes("too-many-requests")) {
-        toast.info("Check your inbox for verification link");
-      } else {
-        toast.error(err.message);
-      }
-    }
-  }
+export const resendVerificationEmailHandler = async () => {
+  Logger.log("[AuthUtils] Email verification is not available");
 };
 
-export const checkVerificationCode = (code) => {
-  const auth = getAuth(firebaseApp);
-  return applyActionCode(auth, code);
-};
+export const checkVerificationCode = () =>
+  Promise.reject({ status: false, errorCode: "NOT_AVAILABLE", msg: "Email verification is not available" });
 
-// Reloading Auth is necessary after some actions like verify email, idTokenChanges(), userChanges() & authStateChanges()
-export const reloadAuth = () => {
-  const auth = getAuth(firebaseApp);
-  const user = auth.currentUser;
-  return user.reload();
-};
+/** Nothing to reload: the local account state is held in memory and in the stored session. */
+export const reloadAuth = () => Promise.resolve();

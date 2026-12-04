@@ -36,7 +36,7 @@ export const trackRQDesktopLastActivity = (activity) => {
   }
 };
 
-export const getAttrFromFirebase = async (attrName) => {
+export const getAttrFromBackend = async (attrName) => {
   return new Promise((resolve, reject) => {
     DataStoreUtils.isUserAuthenticated(async (userData) => {
       if (userData && userData.uid) {

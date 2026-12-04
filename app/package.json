@@ -29,8 +29,8 @@
     "type-check": "tsc --noEmit",
     "build": "vite build",
     "build:emulator": "vite build --mode dev-emulator",
-    "preview": "npm run build && vite preview --port 3000",
-    "preview:emulator": "npm run build:emulator && vite preview --port 3000",
+    "preview": "npm run build && vite preview --port 41237 --strictPort",
+    "preview:emulator": "npm run build:emulator && vite preview --port 41237 --strictPort",
     "dev": "concurrently --kill-others --names \"@requestly/shared, @requestly/app\" \"cd ../shared && npm run watch\" \"vite\"",
     "dev:emulator": "concurrently --kill-others --names \"@requestly/shared, @requestly/app\" \"cd ../shared && npm run watch\" \"vite --mode dev-emulator\"",
     "start": "concurrently --kill-others --names \"@requestly/shared, @requestly/app\" \"cd ../shared && npm run watch\" \"vite\"",
@@ -109,7 +109,6 @@
     "dexie": "^4.2.1",
     "fflate": "^0.7.3",
     "file-saver": "^2.0.5",
-    "firebase": "^10.8.1",
     "fractional-indexing": "^3.2.0",
     "framer-motion": "^10.16.16",
     "fuzzysort": "^2.0.4",
@@ -222,22 +221,6 @@
     ]
   },
   "overrides": {
-    "@firebase/auth": {
-      "undici": "6.29.1"
-    },
-    "@firebase/auth-compat": {
-      "undici": "6.29.1"
-    },
-    "@firebase/firestore": {
-      "@grpc/grpc-js": "1.13.7",
-      "undici": "6.29.1"
-    },
-    "@firebase/functions": {
-      "undici": "6.29.1"
-    },
-    "@firebase/storage": {
-      "undici": "6.29.1"
-    },
     "cross-spawn": "7.1.2",
     "websocket-driver": "0.8.2"
   }

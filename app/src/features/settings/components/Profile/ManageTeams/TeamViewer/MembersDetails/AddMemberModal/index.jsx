@@ -5,7 +5,7 @@ import { toast } from "utils/Toast.js";
 import { Row, Col, Checkbox, Typography } from "antd";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import isEmail from "validator/lib/isEmail";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { RQButton, RQInput, RQModal } from "lib/design-system/components";
 import MemberRoleDropdown from "../../common/MemberRoleDropdown";
 import CopyButton from "components/misc/CopyButton";

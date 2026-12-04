@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { RQButton } from "lib/design-system/components";
 import "./sendInviteButton.scss";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { toast } from "utils/Toast";
 
 interface SendInviteButtonProps {

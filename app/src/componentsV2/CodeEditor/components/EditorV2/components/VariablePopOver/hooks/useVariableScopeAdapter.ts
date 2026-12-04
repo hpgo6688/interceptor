@@ -21,7 +21,7 @@ export interface VariableScopeAdapter {
   };
   /** Entity ID for repository operations */
   entityId: string;
-  /** Save variables to the appropriate repository (Firebase/IndexedDB/FileSystem) */
+  /** Save variables to the appropriate repository (backend, IndexedDB or FileSystem) */
   saveVariablesToRepository: (variables: EnvironmentVariables) => Promise<void>;
   /** Human-readable scope name for toast messages */
   scopeDisplayName: string;

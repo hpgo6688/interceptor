@@ -1,12 +1,11 @@
-import firebaseApp from "../../firebase";
-import { doc, getDoc, getFirestore, setDoc } from "firebase/firestore";
+import { doc, getDoc, getFirestore, setDoc } from "services/backend/firestore";
 
 export const getUserPersona = async (uid: string) => {
   if (!uid) {
     throw new Error("UID or persona is missing.");
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const userRef = doc(db, "users", uid);
   const snapshot = await getDoc(userRef);
 

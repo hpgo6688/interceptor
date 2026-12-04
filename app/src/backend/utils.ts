@@ -1,5 +1,4 @@
-import { collection, doc, getFirestore } from "firebase/firestore";
-import firebaseApp from "../firebase";
+import { collection, doc, getFirestore } from "services/backend/firestore";
 
 export const LOGGED_OUT_STATE_UID = "local";
 
@@ -26,7 +25,7 @@ export const getTeamFromOwnerId = (ownerId: string) => {
 };
 
 export const generateDocumentId = (path: string) => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const newDocRef = doc(collection(db, path));
   return newDocRef.id;
 };

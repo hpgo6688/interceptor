@@ -1,13 +1,10 @@
-import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { useEffect, useRef, useState } from "react";
+import { onLocalAuthStateChanged } from "features/localAuth";
 import { useSelector } from "react-redux";
 import { isEqual } from "lodash";
 import { useFeatureValue } from "@growthbook/growthbook-react";
 import { getUserAttributes } from "store/selectors";
 import { initGrowthbook, updateGrowthbookAttributes } from "utils/feature-flag/growthbook";
-import firebaseApp from "firebase.js";
-import { getEmailType } from "utils/mailCheckerUtils";
-
 const useGrowthBookIntegration = () => {
   // Keeping it object as boolean wasn't working when updating attributes
   const [growthbookStatus, setGrowthbookStatus] = useState({ initDone: false });
@@ -42,12 +39,11 @@ const useGrowthBookIntegration = () => {
   }, [userAttributes, growthbookStatus, prevUserAttributes]);
 
   useEffect(() => {
-    const auth = getAuth(firebaseApp);
-    onAuthStateChanged(auth, async (user) => {
+    return onLocalAuthStateChanged((user) => {
       setGrowthbookStatus({ initDone: false });
       if (user) {
-        const emailType = await getEmailType(user?.email);
-        initGrowthbook({ ...user, emailType });
+        // Local accounts have no email, so there is no email type.
+        initGrowthbook({ ...user, emailType: null });
       } else {
         initGrowthbook(user);
       }

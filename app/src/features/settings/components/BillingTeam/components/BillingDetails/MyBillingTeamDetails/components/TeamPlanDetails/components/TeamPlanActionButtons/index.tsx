@@ -11,7 +11,7 @@ import { PlanStatus, PlanType } from "features/settings/components/BillingTeam/t
 import { ChangePlanRequestConfirmationModal } from "features/pricing/components/ChangePlanRequestConfirmationModal";
 import { useCallback, useState } from "react";
 import { getPrettyPlanName } from "utils/FormattingHelper";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { toast } from "utils/Toast";
 import { CancelPlanModal } from "../../../../../modals/common/CancelPlanModal";
 

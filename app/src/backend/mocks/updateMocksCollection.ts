@@ -1,6 +1,5 @@
 import { getOwnerId } from "backend/utils";
-import firebaseApp from "../../firebase";
-import { Timestamp, doc, getFirestore, writeBatch } from "firebase/firestore";
+import { Timestamp, doc, getFirestore, writeBatch } from "services/backend/firestore";
 
 export const updateMocksCollection = async (
   uid: string,
@@ -14,7 +13,7 @@ export const updateMocksCollection = async (
   }
 
   const ownerId = getOwnerId(uid, teamId);
-  const result = await updateMocksCollectionInFirebase(
+  const result = await updateMocksCollectionInBackend(
     uid,
     ownerId,
     mockIds,
@@ -24,7 +23,7 @@ export const updateMocksCollection = async (
   return result;
 };
 
-const updateMocksCollectionInFirebase = async (
+const updateMocksCollectionInBackend = async (
   uid: string,
   ownerId: string,
   mockIds: string[],
@@ -32,7 +31,7 @@ const updateMocksCollectionInFirebase = async (
   updatedCollectionPath: string
 ): Promise<boolean> => {
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const mocksbatch = writeBatch(db);
     const userMocksMetadataDocRef = doc(db, "user-mocks-metadata", ownerId);
 

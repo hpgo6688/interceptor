@@ -1,6 +1,5 @@
 import { RQAPI } from "features/apiClient/types";
-import { collection, doc, getFirestore, setDoc, Timestamp } from "firebase/firestore";
-import firebaseApp from "../../firebase";
+import { collection, doc, getFirestore, setDoc, Timestamp } from "services/backend/firestore";
 import { APIS_NODE, EXAMPLES_REQUESTS_NODE } from "./constants";
 import { getOwnerId } from "backend/utils";
 import * as Sentry from "@sentry/react";
@@ -13,7 +12,7 @@ export const createExample = async (
   teamId?: string
 ): RQAPI.ApiClientRecordPromise => {
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const examplesRef = collection(db, APIS_NODE, parentRequestId, EXAMPLES_REQUESTS_NODE);
     const ownerId = getOwnerId(uid, teamId);
 

@@ -1,4 +1,4 @@
-export const mockFirebaseRecords = [
+export const mockBackendRecords = [
   {
     createdBy: null,
     creationDate: 1637883802524,

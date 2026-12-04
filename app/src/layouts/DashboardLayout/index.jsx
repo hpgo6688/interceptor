@@ -15,7 +15,7 @@ import { Sidebar } from "./Sidebar";
 import { removeElement } from "utils/domUtils";
 import { isAppOpenedInIframe, isDesktopMode } from "utils/AppUtils";
 import { AppNotificationBanner } from "../../componentsV2/AppNotificationBanner";
-import { httpsCallable, getFunctions } from "firebase/functions";
+import { httpsCallable, getFunctions } from "services/backend/functions";
 import { globalActions } from "store/slices/global/slice";
 import Logger from "lib/logger";
 import { PlanExpiredBanner } from "componentsV2/banners/PlanExpiredBanner";

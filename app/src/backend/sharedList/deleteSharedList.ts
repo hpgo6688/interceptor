@@ -1,4 +1,4 @@
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 
 export const deleteSharedList = (sharedListId: string) => {
   const functions = getFunctions();

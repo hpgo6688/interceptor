@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Form, Input, Checkbox, Result, Spin } from "antd";
 import { RQButton, RQModal } from "lib/design-system/components";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { EVENTS } from "./analytics";
 import { trackRequestDocumentClicked } from "./analytics";
 

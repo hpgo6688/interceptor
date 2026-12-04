@@ -8,7 +8,7 @@ import {
   updateDoc,
   deleteDoc,
   writeBatch,
-} from "firebase/firestore";
+} from "services/backend/firestore";
 import { addRulesAndGroupsToStorage } from "components/features/rules/ImportRulesModal/actions";
 //CONSTANTS
 import APP_CONSTANTS from "config/constants";
@@ -86,7 +86,7 @@ const filterTotalRules = (rules) => {
   return filteredRules;
 };
 
-// Fetches all records from firebase trash
+// Fetches all records from backend trash
 export const getAllRecordsFromTrash = async (uid, limit) => {
   try {
     const database = getFirestore();
@@ -108,7 +108,7 @@ export const getAllRecordsFromTrash = async (uid, limit) => {
   }
 };
 
-// Deletes single record from firebase trash
+// Deletes single record from backend trash
 export const deleteRecordFromTrash = async (uid, ruleId) => {
   try {
     const database = getFirestore();
@@ -122,7 +122,7 @@ export const deleteRecordFromTrash = async (uid, ruleId) => {
   }
 };
 
-// Deletes multiple records from firebase trash
+// Deletes multiple records from backend trash
 export const deleteRecordsFromTrash = async (uid, records) => {
   try {
     const recordIds = records.map((record) => record.id);

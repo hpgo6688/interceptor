@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getDoc, getFirestore } from "firebase/firestore";
+import { doc, getDoc, getFirestore } from "services/backend/firestore";
 import { RQAPI } from "features/apiClient/types";
 import { enforceLatestRecordSchema } from "./parser";
 
@@ -17,12 +16,12 @@ type GetApiRecordResult = (
 };
 
 export const getApiRecord = async (recordId: string): Promise<GetApiRecordResult> => {
-  const result = await getApiRecordFromFirebase(recordId);
+  const result = await getApiRecordFromBackend(recordId);
   return result;
 };
 
-const getApiRecordFromFirebase = async (recordId: string): Promise<GetApiRecordResult> => {
-  const db = getFirestore(firebaseApp);
+const getApiRecordFromBackend = async (recordId: string): Promise<GetApiRecordResult> => {
+  const db = getFirestore();
   const docRef = doc(db, "apis", recordId);
 
   const snapshot = await getDoc(docRef);

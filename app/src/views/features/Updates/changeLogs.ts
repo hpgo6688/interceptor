@@ -561,7 +561,7 @@ const changeLogs: VersionedChangeLogs[] = [
       },
       {
         title: "Support for logging for rule executions in the console.",
-        link: "http://localhost:3000/settings",
+        link: "http://localhost:41237/settings",
       },
     ],
   },

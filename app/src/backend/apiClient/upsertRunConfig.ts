@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { getFirestore, Timestamp, doc, getDoc, setDoc } from "firebase/firestore";
+import { getFirestore, Timestamp, doc, getDoc, setDoc } from "services/backend/firestore";
 import { RQAPI } from "features/apiClient/types";
 import { ResponsePromise } from "backend/types";
 import * as Sentry from "@sentry/react";
@@ -10,11 +9,11 @@ export async function upsertRunConfig(
   collectionId: RQAPI.ApiClientRecord["collectionId"],
   runConfig: SavedRunConfig
 ): ResponsePromise<SavedRunConfig> {
-  const result = await _upsertRunConfigInFirebase(collectionId, runConfig);
+  const result = await _upsertRunConfigInBackend(collectionId, runConfig);
   return result;
 }
 
-async function _upsertRunConfigInFirebase(
+async function _upsertRunConfigInBackend(
   collectionId: RQAPI.ApiClientRecord["collectionId"],
   runConfig: SavedRunConfig
 ): ResponsePromise<SavedRunConfig> {
@@ -23,7 +22,7 @@ async function _upsertRunConfigInFirebase(
       throw new Error("Collection ID is required to upsert run config");
     }
 
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const docRef = doc(db, APIS_NODE, collectionId, RUN_CONFIGS_NODE, runConfig.id);
 
     const timeStamp = Timestamp.now().toMillis();

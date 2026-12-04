@@ -23,8 +23,7 @@ import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { AITestGenerationError } from "../AI/types";
 import { globalActions } from "store/slices/global/slice";
 import { RequestTabLabelIndicator } from "../../../request/components/ApiClientRequestTabs/components/RequestTabLabel/RequestTabLabel";
-import { getAuth } from "firebase/auth";
-import firebaseApp from "firebase";
+import { getLocalAuthToken } from "features/localAuth";
 import "./scriptEditor.scss";
 import {
   trackAITestGenerationAcceptClicked,
@@ -37,7 +36,7 @@ import {
 import { useAISessionContext } from "features/ai/contexts/AISession";
 import { getChunks } from "@codemirror/merge";
 import { debounce } from "lodash";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 
 const TestGenerationOutputSchema = z.object({
   text: z
@@ -138,8 +137,6 @@ export const ScriptEditor: React.FC<ScriptEditorProps> = ({
   const [isTestsStreamingFinished, setIsTestsStreamingFinished] = useState(false);
   const [negativeFeedback, setNegativeFeedback] = useState<string | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
-
-  const auth = getAuth(firebaseApp);
 
   const hasPostResponseScript = Boolean(entry?.scripts?.[RQAPI.ScriptType.POST_RESPONSE]);
 
@@ -304,16 +301,9 @@ export const ScriptEditor: React.FC<ScriptEditorProps> = ({
 
   useEffect(() => {
     if (isGenerateTestPopoverOpen) {
-      auth.currentUser
-        ?.getIdToken()
-        .then((token) => {
-          setAuthToken(token);
-        })
-        .catch(() => {
-          setAuthToken(null);
-        });
+      setAuthToken(getLocalAuthToken());
     }
-  }, [isGenerateTestPopoverOpen, auth.currentUser]);
+  }, [isGenerateTestPopoverOpen]);
 
   const handleEditorReady = useCallback((view: EditorView) => {
     editorViewRef.current = view;

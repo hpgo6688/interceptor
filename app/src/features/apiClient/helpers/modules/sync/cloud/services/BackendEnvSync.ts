@@ -13,7 +13,7 @@ import {
 import { getOwnerId } from "backend/utils";
 import { ErroredRecord } from "../../local/services/types";
 
-export class FirebaseEnvSync implements EnvironmentInterface<ApiClientCloudMeta> {
+export class BackendEnvSync implements EnvironmentInterface<ApiClientCloudMeta> {
   meta: ApiClientCloudMeta;
 
   constructor(metadata: ApiClientCloudMeta) {

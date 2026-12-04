@@ -3,7 +3,7 @@ import { Col } from "antd";
 import { useParams } from "react-router-dom";
 import { RQButton } from "lib/design-system/components";
 import { fetchBillingInformation } from "backend/billing";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { toast } from "utils/Toast";
 import { HiOutlineExternalLink } from "@react-icons/all-files/hi/HiOutlineExternalLink";
 import "./index.scss";

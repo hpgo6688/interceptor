@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { collection, getDocs, getFirestore, query, where } from "firebase/firestore";
+import { collection, getDocs, getFirestore, query, where } from "services/backend/firestore";
 import { MockType, RQMockMetadataSchema } from "components/features/mocksV2/types";
 import { getOwnerId } from "backend/utils";
 import * as Sentry from "@sentry/react";
@@ -12,14 +11,14 @@ export const getMocks = async (uid: string, type: MockType, teamId?: string): Pr
   const ownerId = getOwnerId(uid, teamId);
 
   try {
-    return await getMocksFromFirebase(ownerId, type);
+    return await getMocksFromBackend(ownerId, type);
   } catch {
     return [];
   }
 };
 
-const getMocksFromFirebase = async (ownerId: string, type?: MockType): Promise<RQMockMetadataSchema[]> => {
-  const db = getFirestore(firebaseApp);
+const getMocksFromBackend = async (ownerId: string, type?: MockType): Promise<RQMockMetadataSchema[]> => {
+  const db = getFirestore();
   const rootMocksRef = collection(db, "mocks");
 
   let q = query(rootMocksRef, where("ownerId", "==", ownerId), where("deleted", "in", [false]));

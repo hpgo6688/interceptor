@@ -4,7 +4,7 @@ import { Col } from "antd";
 import { BillingTeamDetails } from "features/settings/components/BillingTeam/types";
 import { getBillingTeamMemberById } from "store/features/billing/selectors";
 import { RQButton } from "lib/design-system/components";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { MdCheck } from "@react-icons/all-files/md/MdCheck";
 import { trackBillingTeamActionClicked } from "features/settings/analytics";
 import Logger from "lib/logger";

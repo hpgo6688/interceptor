@@ -3,7 +3,7 @@ import { useGoogleAuthButton } from "features/onboarding/screens/auth/hooks/useG
 import { CredentialResponse, AuthErrorCode } from "features/onboarding/screens/auth/types";
 import { jwtDecode } from "jwt-decode";
 import { toast } from "utils/Toast";
-import { handleCustomGoogleSignIn } from "actions/FirebaseActions";
+import { handleCustomGoogleSignIn } from "actions/AccountActions";
 import { Spin } from "antd";
 import { useAuthScreenContext } from "features/onboarding/screens/auth/context";
 import { trackLoginWithGoogleClicked } from "modules/analytics/events/common/auth/signup";

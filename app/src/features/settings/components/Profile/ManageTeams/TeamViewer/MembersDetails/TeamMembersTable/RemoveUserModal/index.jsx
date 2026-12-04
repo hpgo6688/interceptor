@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Button, Col, Row } from "antd";
 import { toast } from "utils/Toast.js";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { RQModal } from "lib/design-system/components";
 import "./RemoveUserModal.css";
 import { useSelector } from "react-redux";

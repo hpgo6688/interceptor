@@ -1,0 +1,6 @@
+data/
+local-auth-server
+*.db
+*.db-shm
+*.db-wal
+config.yaml

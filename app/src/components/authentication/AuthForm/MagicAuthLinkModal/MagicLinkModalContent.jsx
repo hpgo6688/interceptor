@@ -3,14 +3,12 @@ import { Row, Space, Typography } from "antd";
 import { useSelector } from "react-redux";
 import AUTH from "config/constants/sub/auth";
 import { getTimeToResendEmailLogin } from "store/selectors";
-import { sendEmailLinkForSignin } from "actions/FirebaseActions";
+import { sendEmailLinkForSignin } from "actions/AccountActions";
 import { updateTimeToResendEmailLogin } from "./actions";
 import { useDispatch } from "react-redux";
 import { PiEnvelope } from "@react-icons/all-files/pi/PiEnvelope";
 import { RQButton } from "lib/design-system/components";
 import { FaSpinner } from "@react-icons/all-files/fa/FaSpinner";
-import { fetchSignInMethodsForEmail, getAuth } from "firebase/auth";
-import firebaseApp from "firebase.js";
 import Logger from "lib/logger";
 import { toast } from "utils/Toast";
 import * as Sentry from "@sentry/react";
@@ -20,16 +18,9 @@ import { trackLoginAttemptedEvent } from "modules/analytics/events/common/auth/l
 import { trackSignUpAttemptedEvent } from "modules/analytics/events/common/auth/signup";
 import { trackMagicLinkResendRequested } from "modules/analytics/events/common/auth/emailLinkSignin";
 
-// HACKY WAY FOR CHECKING IF USER EXISTS
-async function doesUserExist(email) {
-  try {
-    const auth = getAuth(firebaseApp);
-    const methods = await fetchSignInMethodsForEmail(auth, email);
-    return methods.length > 0;
-  } catch (error) {
-    // If there is an error, we assume that the user does not exist
-    return false;
-  }
+// Email sign-in is not available yet, so no account can be looked up by email.
+async function doesUserExist() {
+  return false;
 }
 
 export default function MagicLinkModalContent({ email, authMode, eventSource }) {

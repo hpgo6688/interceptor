@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getFirestore, Timestamp, updateDoc } from "firebase/firestore";
+import { doc, getFirestore, Timestamp, updateDoc } from "services/backend/firestore";
 import { MockRecordType, RQMockSchema } from "components/features/mocksV2/types";
 import { getOwnerId } from "backend/utils";
 import { updateUserMockSelectorsMap, uploadResponseBodyFiles } from "./common";
@@ -28,7 +27,7 @@ export const updateMock = async (
     });
   }
 
-  const success = await updateMockFromFirebase(uid, mockId, mockData).catch(() => false);
+  const success = await updateMockFromBackend(uid, mockId, mockData).catch(() => false);
 
   if (success) {
     if (mockData?.recordType === MockRecordType.COLLECTION) {
@@ -45,12 +44,12 @@ export const updateMock = async (
   return false;
 };
 
-export const updateMockFromFirebase = async (
+export const updateMockFromBackend = async (
   updaterId: string,
   mockId: string,
   mockData: RQMockSchema
 ): Promise<boolean> => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const docRef = doc(db, "mocks", mockId);
 
   const success = await updateDoc(docRef, {

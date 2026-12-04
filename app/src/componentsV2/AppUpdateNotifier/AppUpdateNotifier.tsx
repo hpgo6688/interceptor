@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { getDatabase, onValue, ref } from "firebase/database";
-import firebaseApp from "firebase";
+import { getDatabase, onValue, ref } from "services/backend/database";
 import * as semver from "semver";
 import { TbRefreshDot } from "@react-icons/all-files/tb/TbRefreshDot";
 import { MdClose } from "@react-icons/all-files/md/MdClose";
@@ -45,7 +44,7 @@ export const AppUpdateNotifier: React.FC = () => {
   const [showRefreshOption, setShowRefreshOption] = useState(false);
 
   useEffect(() => {
-    const database = getDatabase(firebaseApp);
+    const database = getDatabase();
     const appDataRef = ref(database, "_appData");
 
     const unsubscribe = onValue(

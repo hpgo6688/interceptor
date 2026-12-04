@@ -18,9 +18,8 @@ import {
   trackAppDetectedEvent,
   trackAppDisconnectedEvent,
 } from "modules/analytics/events/desktopApp/apps";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
+import { onLocalAuthStateChanged } from "features/localAuth";
 import { getAndUpdateInstallationDate, isDesktopMode } from "utils/Misc";
-import firebaseApp from "firebase.js";
 import { isExtensionInstalled, notifyAppLoadedToExtension } from "actions/ExtensionActions";
 import {
   trackBackgroundProcessStartedEvent,
@@ -354,8 +353,7 @@ const AppModeInitializer = () => {
 
   // Things that need 100% valid "appMode"
   useEffect(() => {
-    const auth = getAuth(firebaseApp);
-    onAuthStateChanged(auth, async (user) => {
+    return onLocalAuthStateChanged((user) => {
       if (hasAppModeBeenSet) {
         // Attributes
         getAndUpdateInstallationDate(appMode, true, !!user);

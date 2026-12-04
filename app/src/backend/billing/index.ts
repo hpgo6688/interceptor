@@ -1,5 +1,4 @@
-import { getFunctions, httpsCallable } from "firebase/functions";
-import firebaseApp from "../../firebase";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import {
   arrayRemove,
   arrayUnion,
@@ -10,7 +9,7 @@ import {
   query,
   updateDoc,
   where,
-} from "firebase/firestore";
+} from "services/backend/firestore";
 import Logger from "lib/logger";
 import { BillingTeamDetails, BillingTeamRoles } from "features/settings/components/BillingTeam/types";
 import PATHS from "config/constants/sub/paths";
@@ -21,7 +20,7 @@ export const getBillingTeamInvoices = async (billingId: string) => {
     return null;
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const billingTeamInvoices = await getDocs(collection(db, "billing", billingId, "invoices"));
   const billingTeamInvoiceDetails = billingTeamInvoices.docs.map((billingTeamInvoice) => {
     return billingTeamInvoice.data();
@@ -91,7 +90,7 @@ export const fetchBillingIdByOwner = async (ownerId: string, uid: string) => {
       mappedWorkspaces: [],
     };
 
-  const billingQuery = query(collection(getFirestore(firebaseApp), "billing"), where("owner", "==", ownerId));
+  const billingQuery = query(collection(getFirestore(), "billing"), where("owner", "==", ownerId));
 
   const snapshot = await getDocs(billingQuery);
 
@@ -115,7 +114,7 @@ export const toggleWorkspaceMappingInBillingTeam = async (
     return;
   }
 
-  const billingRef = doc(getFirestore(firebaseApp), "billing", billingId);
+  const billingRef = doc(getFirestore(), "billing", billingId);
 
   await updateDoc(billingRef, {
     billedWorkspaces: toBeMapped ? arrayUnion(workspaceId) : arrayRemove(workspaceId),
@@ -125,7 +124,7 @@ export const toggleWorkspaceMappingInBillingTeam = async (
 };
 
 export const getBillingTeamRedirectURL = async (ownerId: string): Promise<string | null> => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const billingTeamsQuery = query(collection(db, "billing"), where(`owner`, "==", ownerId));
   const billingTeamsSnapshot = await getDocs(billingTeamsQuery);
 

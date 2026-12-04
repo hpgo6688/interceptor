@@ -1,11 +1,11 @@
-import firebaseApp from "../../firebase";
-import { doc, getDoc, getFirestore } from "firebase/firestore";
+import { doc, getDoc, getFirestore } from "services/backend/firestore";
 
 export const getSSOProviderId = async (email: string) => {
   try {
     const domain = email.split("@")[1];
+    if (!domain) return null;
 
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const docRef = doc(db, "sso", domain);
 
     const snapshot = await getDoc(docRef);

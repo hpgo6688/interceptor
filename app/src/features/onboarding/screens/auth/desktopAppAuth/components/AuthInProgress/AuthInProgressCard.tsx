@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { RQButton } from "lib/design-system-v2/components";
 import { MdOutlineFileCopy } from "@react-icons/all-files/md/MdOutlineFileCopy";
 import { MdOutlineArrowBack } from "@react-icons/all-files/md/MdOutlineArrowBack";
-import { googleSignInDesktopApp } from "actions/FirebaseActions";
+import { googleSignInDesktopApp } from "actions/AccountActions";
 import { v4 as uuidv4 } from "uuid";
 import { getDesktopSignInAuthPath } from "utils/PathUtils";
 import { snakeCase } from "lodash";

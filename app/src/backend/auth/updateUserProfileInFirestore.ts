@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getFirestore, runTransaction } from "firebase/firestore";
+import { doc, getFirestore, runTransaction } from "services/backend/firestore";
 import Logger from "lib/logger";
 
 export const updateUserProfileInFirestore = async (
@@ -10,7 +9,7 @@ export const updateUserProfileInFirestore = async (
     return false;
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   try {
     await runTransaction(db, async (transaction) => {
       const userDoc = await transaction.get(doc(db, "users", uid));

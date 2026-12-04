@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getFirestore, Timestamp, writeBatch, collection, deleteField } from "firebase/firestore";
+import { doc, getFirestore, Timestamp, writeBatch, collection, deleteField } from "services/backend/firestore";
 import { getOwnerId } from "backend/utils";
 
 export const deleteMocks = async (uid: string, mockIds: string[], teamId?: string): Promise<boolean> => {
@@ -8,13 +7,13 @@ export const deleteMocks = async (uid: string, mockIds: string[], teamId?: strin
   }
 
   const ownerId = getOwnerId(uid, teamId);
-  const result = await deleteMocksFromFirebase(uid, ownerId, mockIds);
+  const result = await deleteMocksFromBackend(uid, ownerId, mockIds);
   return result;
 };
 
-const deleteMocksFromFirebase = async (uid: string, ownerId: string, mockIds: string[]): Promise<boolean> => {
+const deleteMocksFromBackend = async (uid: string, ownerId: string, mockIds: string[]): Promise<boolean> => {
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const mocksbatch = writeBatch(db);
     const userMocksMetadataRef = collection(db, "user-mocks-metadata");
     const userDocRef = doc(userMocksMetadataRef, ownerId);

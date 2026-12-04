@@ -4,7 +4,7 @@ import { GoogleAuthButton } from "./components/GoogleAuthButton/GoogleAuthButton
 import { EmailAuthForm } from "./components/EmailAuthForm/EmailAuthForm";
 import { IoMdArrowBack } from "@react-icons/all-files/io/IoMdArrowBack";
 import { AuthErrorCode, AuthProvider } from "../../types";
-import { loginWithSSO } from "actions/FirebaseActions";
+import { loginWithSSO } from "actions/AccountActions";
 import { toast } from "utils/Toast";
 import { RQButton } from "lib/design-system-v2/components";
 import { useAuthScreenContext } from "../../context";

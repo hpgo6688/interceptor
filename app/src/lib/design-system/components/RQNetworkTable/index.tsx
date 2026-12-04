@@ -7,7 +7,7 @@ import { RQNetworkLog } from "./types";
 import { AiFillCaretRight } from "@react-icons/all-files/ai/AiFillCaretRight";
 import useFocusedAutoScroll from "./useFocusedAutoScroll";
 import "./RQNetworkTable.css";
-import { getFile } from "services/firebaseStorageService";
+import { getFile } from "services/storageService";
 import Logger from "lib/logger";
 
 export interface RQNetworkTableProps {

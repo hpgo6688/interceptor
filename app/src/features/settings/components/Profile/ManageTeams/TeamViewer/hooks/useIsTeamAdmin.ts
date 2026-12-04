@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import Logger from "lib/logger";
 import { useSelector } from "react-redux";
 import { getAuthInitialization } from "store/selectors";

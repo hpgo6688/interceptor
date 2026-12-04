@@ -1,14 +1,13 @@
-import firebaseApp from "../../firebase";
-import { collection, getDocs, getFirestore, query, where } from "firebase/firestore";
+import { collection, getDocs, getFirestore, query, where } from "services/backend/firestore";
 import { RuleTemplate } from "features/rules";
 
 export const getTemplates = async (templateIds: string[]): Promise<RuleTemplate[] | null> => {
-  const templates = await getTemplatesFromFirebase(templateIds);
+  const templates = await getTemplatesFromBackend(templateIds);
   return templates;
 };
 
-const getTemplatesFromFirebase = async (templateIds: string[]): Promise<RuleTemplate[] | null> => {
-  const db = getFirestore(firebaseApp);
+const getTemplatesFromBackend = async (templateIds: string[]): Promise<RuleTemplate[] | null> => {
+  const db = getFirestore();
   const templateQuery = query(collection(db, "templates"), where("id", "in", templateIds));
   const querySnapshot = await getDocs(templateQuery);
 

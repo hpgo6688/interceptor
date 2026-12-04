@@ -1,29 +1,29 @@
 // fts > lts
-export const mockFirebaseTSExceedsLocalTS = {
-  firebaseTimestamp: 1649100170,
+export const mockBackendTSExceedsLocalTS = {
+  backendTimestamp: 1649100170,
   localTimestamp: 1648019881,
 };
 
 // lts>fts
-export const mockLocalTSExceedsFirebaseTS = {
-  firebaseTimestamp: 1648019881,
+export const mockLocalTSExceedsBackendTS = {
+  backendTimestamp: 1648019881,
   localTimestamp: 1649100170,
 };
 
 // lts==fts
-export const mockLocalTSEqualsFirebaseTS = {
-  firebaseTimestamp: 1649100170,
+export const mockLocalTSEqualsBackendTS = {
+  backendTimestamp: 1649100170,
   localTimestamp: 1649100170,
 };
 
 // !fts
 export const mockNullTimestamp = {
-  firebaseTimestamp: null,
+  backendTimestamp: null,
   localTimestamp: null,
 };
 
 // !local timestamp
 export const mockNullLocalTimestamp = {
-  firebaseTimestamp: 1649100170,
+  backendTimestamp: 1649100170,
   localStorage: null,
 };

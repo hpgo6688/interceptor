@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import "./AuthForm.css";
 import { isEmailValid } from "utils/FormattingHelper";
 import { toast } from "utils/Toast";
-import { sendEmailLinkForSignin } from "actions/FirebaseActions";
+import { sendEmailLinkForSignin } from "actions/AccountActions";
 import { useSelector } from "react-redux";
 import { getTimeToResendEmailLogin } from "store/selectors";
 import { useDispatch } from "react-redux";

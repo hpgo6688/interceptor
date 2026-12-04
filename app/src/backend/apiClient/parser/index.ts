@@ -1,5 +1,5 @@
 import { RQAPI } from "features/apiClient/types";
-import { DocumentData } from "firebase/firestore";
+import { DocumentData } from "services/backend/firestore";
 import { patchAuthSchema } from "./auth";
 
 // a place to write migrations against any schema/type changes

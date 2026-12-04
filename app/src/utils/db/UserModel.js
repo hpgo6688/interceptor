@@ -4,7 +4,7 @@
  * @returns Path of current User node in array form ["users", "uid1"] otherwise null
  */
 
-const FIREBASE_NODES = {
+const DB_NODES = {
   USERS: "users",
   PUBLIC: "public",
   SHARED_LISTS: "sharedLists",
@@ -13,19 +13,19 @@ const FIREBASE_NODES = {
 };
 
 export const getUserNodePath = (uid) => {
-  return uid ? [FIREBASE_NODES.USERS, uid] : null;
+  return uid ? [DB_NODES.USERS, uid] : null;
 };
 
 export const getUserSharedListsPath = (uid) => {
   var currentUserPath = getUserNodePath(uid);
   if (currentUserPath) {
-    currentUserPath.push(FIREBASE_NODES.SHARED_LISTS);
+    currentUserPath.push(DB_NODES.SHARED_LISTS);
   }
   return currentUserPath;
 };
 
 export const getTeamSharedListsPath = (teamId) => {
-  return ["teamSync", teamId, FIREBASE_NODES.SHARED_LISTS];
+  return ["teamSync", teamId, DB_NODES.SHARED_LISTS];
 };
 
 export const getSpecificUserSharedListPath = (userId, sharedListId) => {
@@ -33,11 +33,11 @@ export const getSpecificUserSharedListPath = (userId, sharedListId) => {
 };
 
 export const getPublicSharedListPath = (sharedListId) => {
-  return [FIREBASE_NODES.PUBLIC, FIREBASE_NODES.SHARED_LISTS, sharedListId];
+  return [DB_NODES.PUBLIC, DB_NODES.SHARED_LISTS, sharedListId];
 };
 
 export const getUserFilesPath = (uid) => {
-  return [FIREBASE_NODES.USERS, uid, FIREBASE_NODES.FILES];
+  return [DB_NODES.USERS, uid, DB_NODES.FILES];
 };
 
 export const getUserSpecificFilePath = (uid, fileId) => {

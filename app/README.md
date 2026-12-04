@@ -26,9 +26,9 @@ https://github.com/requestly/interceptor/blob/master/browser-extension/mv3/READM
 npm run start
 ```
 
-The application will start running at http://localhost:3000. 
+The application will start running at http://localhost:41237. 
 
-By default, the local application communicates to our dev Firebase server. 
+By default, the local application talks to the local backend in `local-auth-server/` (`VITE_LOCAL_AUTH_URL` in `app/.env`). Start it with `go run .` in that directory. 
 
 The browser extension to be used should be built using local environment configuration. Follow [guide](/browser-extension/mv3/README.md).
 

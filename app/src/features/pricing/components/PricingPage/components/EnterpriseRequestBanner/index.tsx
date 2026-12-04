@@ -5,7 +5,7 @@ import { getAvailableBillingTeams, getBillingTeamMemberById } from "store/featur
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { Row, Col, Alert } from "antd";
 import { toast } from "utils/Toast.js";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { trackEnterpriseRequestEvent } from "modules/analytics/events/misc/business/checkout";
 import { LoadingOutlined } from "@ant-design/icons";
 import { AiOutlineQuestionCircle } from "@react-icons/all-files/ai/AiOutlineQuestionCircle";
@@ -22,7 +22,7 @@ export default function EnterpriseRequestBanner(): JSX.Element | null {
   const teamOwnerDetails = useSelector(getBillingTeamMemberById(billingTeams[0]?.id, billingTeams[0]?.owner));
   const [enterpriseRequestedState, setEnterpriseRequestedState] = useState(0); // 1 is clicked, 2 is sent
 
-  // FIREBASE FUNCTIONS
+  // BACKEND FUNCTIONS
   const functions = getFunctions();
   const requestEnterprisePlanFromAdmin = httpsCallable<{ billingId: string }, null>(
     functions,

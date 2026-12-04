@@ -113,7 +113,7 @@ export namespace RQAPI {
     POST_RESPONSE = "postResponse",
   }
 
-  /* kept string here as backward compability for already generated uuids saved in firebase, 
+  /* kept string here as backward compability for already generated uuids saved in backend, 
     for new request number should be data-type 
   */
   export type PathVariable = {

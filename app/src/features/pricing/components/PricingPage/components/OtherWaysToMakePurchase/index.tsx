@@ -7,7 +7,7 @@ import {
   trackSendPurhcaseOrderButtonClicked,
 } from "./analytics";
 import RequestQuoteModal from "./RequestQuoteModal";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import SendPurchaseOrderModal from "./SendPurchaseOrderModal";
 import { PurchaseOption } from "./PurchaseOption";
 import Logger from "lib/logger";

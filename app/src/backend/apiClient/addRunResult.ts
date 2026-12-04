@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { getFirestore, addDoc, collection } from "firebase/firestore";
+import { getFirestore, addDoc, collection } from "services/backend/firestore";
 import { RQAPI } from "features/apiClient/types";
 import { ResponsePromise } from "backend/types";
 import * as Sentry from "@sentry/react";
@@ -10,11 +9,11 @@ export async function addRunResult(
   collectionId: RQAPI.ApiClientRecord["collectionId"],
   runResult: RunResult
 ): ResponsePromise<SavedRunResult> {
-  const result = await _addRunResultInFirebase(collectionId, runResult);
+  const result = await _addRunResultInBackend(collectionId, runResult);
   return result;
 }
 
-async function _addRunResultInFirebase(
+async function _addRunResultInBackend(
   collectionId: RQAPI.ApiClientRecord["collectionId"],
   runResult: RunResult
 ): ResponsePromise<SavedRunResult> {
@@ -22,7 +21,7 @@ async function _addRunResultInFirebase(
     if (!collectionId) {
       throw new Error("Collection ID is required to add run result");
     }
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const collectionRef = collection(db, APIS_NODE, collectionId, RUN_RESULT_NODE);
 
     const resultArray = Array.from(runResult.iterations.values());

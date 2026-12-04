@@ -1,9 +1,8 @@
 import { v4 as uuidv4 } from "uuid";
 
-import firebaseApp from "../../firebase";
-import { getFirestore, addDoc, collection } from "firebase/firestore";
+import { getFirestore, addDoc, collection } from "services/backend/firestore";
 import { COLLECTION_NAME } from "./constants";
-import { createFile } from "services/firebaseStorageService";
+import { createFile } from "services/storageService";
 import { RecordingOptions, SessionRecordingMetadata, Visibility } from "views/features/sessions/SessionViewer/types";
 import { getOwnerId } from "backend/utils";
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
@@ -29,7 +28,7 @@ export const saveRecording = async (
     };
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const ownerId = getOwnerId(uid, workspaceId);
   const fileName = uuidv4();
   const eventsFilePath = workspaceId

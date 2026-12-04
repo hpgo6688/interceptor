@@ -1,5 +1,5 @@
 import { getRulesAndGroupsFromRuleIds } from "utils/rules/misc";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { SharedLinkVisibility, SharedListData } from "./types";
 import { Rule as NewRule, Group as NewGroup } from "@requestly/shared/types/entities/rules";
 import { StorageService } from "init";

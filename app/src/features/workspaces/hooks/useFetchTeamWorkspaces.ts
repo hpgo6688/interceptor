@@ -1,10 +1,9 @@
 import { clearCurrentlyActiveWorkspace } from "actions/TeamWorkspaceActions";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { collection, getFirestore, onSnapshot, query, where } from "firebase/firestore";
+import { collection, getFirestore, onSnapshot, query, where } from "services/backend/firestore";
 import Logger from "lib/logger";
 import { toast } from "utils/Toast";
-import firebaseApp from "../../../firebase";
 import APP_CONSTANTS from "config/constants";
 import { submitAttrUtil } from "utils/AnalyticsUtils";
 import * as Sentry from "@sentry/react";
@@ -13,7 +12,7 @@ import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { Workspace, WorkspaceType } from "features/workspaces/types";
 import { getActiveWorkspaceId } from "features/workspaces/utils";
 
-const db = getFirestore(firebaseApp);
+const db = getFirestore();
 
 const splitMembersBasedOnRoles = (members: any) => {
   const result: any = {};

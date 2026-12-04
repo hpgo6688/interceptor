@@ -1,6 +1,5 @@
 import { RQAPI } from "features/apiClient/types";
-import firebaseApp from "firebase";
-import { collection, doc, getFirestore, runTransaction, Timestamp } from "firebase/firestore";
+import { collection, doc, getFirestore, runTransaction, Timestamp } from "services/backend/firestore";
 import { captureException } from "./utils";
 import { getOwnerId } from "backend/utils";
 
@@ -20,17 +19,17 @@ export const batchCreateApiRecordsWithExistingId = async (
   }
 
   const ownerId = getOwnerId(uid, teamId);
-  const result = await batchCreateApiRecordsWithExistingIdInFirebase(uid, ownerId, records);
+  const result = await batchCreateApiRecordsWithExistingIdInBackend(uid, ownerId, records);
   return result;
 };
 
-const batchCreateApiRecordsWithExistingIdInFirebase = async (
+const batchCreateApiRecordsWithExistingIdInBackend = async (
   uid: string,
   ownerId: string,
   records: RQAPI.ApiClientRecord[]
 ): Promise<RQAPI.RecordsPromise> => {
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const updatedRecords: RQAPI.ApiClientRecord[] = [];
 
     await runTransaction(db, async (transaction) => {

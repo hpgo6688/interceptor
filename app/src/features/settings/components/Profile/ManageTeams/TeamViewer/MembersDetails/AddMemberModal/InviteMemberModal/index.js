@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { toast } from "utils/Toast.js";
 import { Row, Col, Button } from "antd";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { RQModal } from "lib/design-system/components";
 import "./InviteMemberModal.css";
 

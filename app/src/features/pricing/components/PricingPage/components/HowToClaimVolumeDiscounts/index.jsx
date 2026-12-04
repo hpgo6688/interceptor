@@ -3,7 +3,7 @@ import { Button, Card, Typography } from "antd";
 import { MailOutlined } from "@ant-design/icons";
 import { FaUsers } from "@react-icons/all-files/fa/FaUsers";
 import { EVENTS, trackClaimVolumeDiscountsCTAClicked } from "./analytics";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import LINKS from "config/constants/sub/links";
 
 const { Title, Text } = Typography;

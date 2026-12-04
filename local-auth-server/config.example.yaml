@@ -1,0 +1,20 @@
+# Copy to config.yaml (git-ignored) and adjust. Every value is optional.
+# Environment variables (AUTH_*) override this file.
+
+data_dir: ./data              # AUTH_DATA_DIR  - JWT secret (and the SQLite file by default)
+
+server:
+  host: 127.0.0.1             # AUTH_HOST
+  port: 8787                  # AUTH_PORT
+  token_ttl_hours: 720        # AUTH_TOKEN_TTL_HOURS
+  allowed_origins:            # AUTH_ALLOWED_ORIGINS (comma separated)
+    - http://localhost:41237
+    - http://127.0.0.1:41237
+
+database:
+  # Which database to use: sqlite | postgres   (AUTH_DB_DRIVER)
+  driver: sqlite
+  # Driver-specific connection string           (AUTH_DB_DSN)
+  #   sqlite   : file path, default <data_dir>/auth.db
+  #   postgres : postgres://USER:PASSWORD@localhost:5432/requestly_auth?sslmode=disable
+  # dsn: ./data/auth.db

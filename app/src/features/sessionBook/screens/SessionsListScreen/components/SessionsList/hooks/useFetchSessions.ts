@@ -6,12 +6,11 @@ import {
   getFirestore,
   collection,
   orderBy,
-  query as firebaseQuery,
+  query as backendQuery,
   limit,
   where,
   onSnapshot,
-} from "firebase/firestore";
-import firebaseApp from "../../../../../../../firebase";
+} from "services/backend/firestore";
 import { getOwnerId } from "backend/utils";
 import { SessionRecording } from "../../../../../types";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
@@ -32,14 +31,14 @@ export const useFetchSessions = (forceRender: boolean) => {
     setIsSessionsListLoading(true);
     setSessions([]);
     const records: SessionRecording[] = [];
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const collectionRef = collection(db, "session-recordings");
     const ownerId = getOwnerId(user?.details?.profile?.uid, activeWorkspaceId);
 
     let query = null;
 
     // if (lastDoc) {
-    //   query = firebaseQuery(
+    //   query = backendQuery(
     //     collectionRef,
     //     where("ownerId", "==", ownerId),
     //     orderBy("sessionAttributes.startTime", "desc"),
@@ -47,7 +46,7 @@ export const useFetchSessions = (forceRender: boolean) => {
     //     limit(pageSize)
     //   );
     // } else {
-    query = firebaseQuery(
+    query = backendQuery(
       collectionRef,
       where("ownerId", "==", ownerId),
       orderBy("sessionAttributes.startTime", "desc"),

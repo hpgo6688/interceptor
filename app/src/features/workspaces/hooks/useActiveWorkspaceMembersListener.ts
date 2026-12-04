@@ -1,4 +1,4 @@
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import Logger from "lib/logger";
 import { useCallback, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";

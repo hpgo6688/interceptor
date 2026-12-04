@@ -13,7 +13,7 @@ import { RQAuthCard } from "./components/RQAuthCard/RQAuthCard";
 import { redirectToHome, redirectToOAuthUrl } from "utils/RedirectionUtils";
 import { useAuthScreenContext } from "./context";
 import { EmailVerificationCard } from "./components/RQAuthCard/components/EmailVerificationCard/EmailVerificationCard";
-import { sendEmailLinkForSignin } from "actions/FirebaseActions";
+import { sendEmailLinkForSignin } from "actions/AccountActions";
 import { toast } from "utils/Toast";
 import { useDispatch, useSelector } from "react-redux";
 import { getAppMode } from "store/selectors";
@@ -33,6 +33,7 @@ import {
   trackLoginUserSwitchedEmail,
 } from "modules/analytics/events/common/auth/login";
 import { setRedirectMetadata } from "features/onboarding/utils";
+import { LocalAuthCard, isLocalAuthEnabled } from "features/localAuth";
 import "./authScreen.scss";
 
 export const AuthScreen = () => {
@@ -199,7 +200,14 @@ export const AuthScreen = () => {
           onHeaderButtonClick={handleOnHeaderButtonClick}
           isOnboarding={isOnboarding}
         />
-        {isEmailVerificationScreenVisible ? (
+        {isLocalAuthEnabled() ? (
+          <OnboardingCard>
+            <LocalAuthCard
+              defaultMode={authMode === APP_CONSTANTS.AUTH.ACTION_LABELS.SIGN_UP ? "register" : "login"}
+              onSuccess={() => handleSuccessfulLogin("local")}
+            />
+          </OnboardingCard>
+        ) : isEmailVerificationScreenVisible ? (
           <OnboardingCard>
             <EmailVerificationCard
               onBackClick={() => {

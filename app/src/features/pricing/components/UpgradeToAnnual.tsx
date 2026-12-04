@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Result } from "antd";
 import PageLoader from "components/misc/PageLoader";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { globalActions } from "store/slices/global/slice";
 import APP_CONSTANTS from "config/constants";
 import {
@@ -18,7 +18,7 @@ import { getAvailableBillingTeams } from "store/features/billing/selectors";
 
 export const UpgradeToAnnual: React.FC = () => {
   const dispatch = useDispatch();
-  const firebaseFunction = getFunctions();
+  const backendFunction = getFunctions();
 
   const user = useSelector(getUserAuthDetails);
   const billingTeams = useSelector(getAvailableBillingTeams);
@@ -27,7 +27,7 @@ export const UpgradeToAnnual: React.FC = () => {
   const [showLoader, setShowLoader] = useState(true);
 
   const switchPlanToAnnual = useCallback(() => {
-    const manageSubscription = httpsCallable(firebaseFunction, "subscription-manageSubscription");
+    const manageSubscription = httpsCallable(backendFunction, "subscription-manageSubscription");
     manageSubscription({
       planName: user?.details?.planDetails?.planName,
       duration: "annually",
@@ -58,7 +58,7 @@ export const UpgradeToAnnual: React.FC = () => {
           "requestly"
         );
       });
-  }, [firebaseFunction, user?.details?.planDetails?.planName, user?.details?.planDetails?.subscription?.quantity]);
+  }, [backendFunction, user?.details?.planDetails?.planName, user?.details?.planDetails?.subscription?.quantity]);
 
   useEffect(() => {
     if (!user.loggedIn) {

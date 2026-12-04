@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { getFirestore, Timestamp, updateDoc, addDoc, collection, doc, setDoc, writeBatch } from "firebase/firestore";
+import { getFirestore, Timestamp, updateDoc, addDoc, collection, doc, setDoc, writeBatch } from "services/backend/firestore";
 import { getOwnerId } from "backend/utils";
 import Logger from "lib/logger";
 import lodash from "lodash";
@@ -77,7 +76,7 @@ const _createApiRecord = async (
   teamId?: string,
   docId?: string
 ): RQAPI.ApiClientRecordPromise => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const rootApiRecordsCollectionRef = collection(db, "apis");
   const ownerId = getOwnerId(uid, teamId);
 
@@ -132,7 +131,7 @@ const _updateApiRecord = async (
     throw new Error("Record id is required for updating an api record");
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const apiRecordDocRef = doc(db, "apis", record.id);
 
   const updatedRecord = {
@@ -162,7 +161,7 @@ export const batchUpsertApiRecords = async (
     return { success: false, data: null, message: "No records found to add or update" };
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const batch = writeBatch(db);
   const ownerId = getOwnerId(uid, teamId);
 

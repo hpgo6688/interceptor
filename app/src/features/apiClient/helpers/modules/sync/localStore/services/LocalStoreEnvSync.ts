@@ -162,12 +162,12 @@ export class LocalStoreEnvSync implements EnvironmentInterface<ApiClientLocalSto
   }
 
   /**
-   * We are esseentially mocking the Firebase listener here.
-   * This is done for all variable scopes because firebase listener
+   * We are esseentially mocking the Backend listener here.
+   * This is done for all variable scopes because backend listener
    * also does this, which is bad. Ideally a repo should not be making
    * raw queries to the database, let alone other databases.
    *
-   * FIXME: This is a temporary solution to mock the Firebase listener.
+   * FIXME: This is a temporary solution to mock the Backend listener.
    */
   attachListener(params: EnvironmentListenerParams): () => void {
     const dbInstance = dbProvider.get(this.meta);

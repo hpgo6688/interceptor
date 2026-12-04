@@ -1,5 +1,4 @@
-import { doc, getFirestore, onSnapshot } from "firebase/firestore";
-import firebaseApp from "../../firebase";
+import { doc, getFirestore, onSnapshot } from "services/backend/firestore";
 import APP_CONSTANTS from "config/constants";
 import { submitAttrUtil } from "utils/AnalyticsUtils";
 import Logger from "lib/logger";
@@ -18,7 +17,7 @@ const userDocListener = (uid) => {
   }
 
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const userDocRef = doc(db, "users", uid);
 
     return onSnapshot(

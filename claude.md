@@ -60,7 +60,7 @@ Requestly follows a modular architecture:
 ```
 ┌─────────────────────────────────────────────────────────┐
 │                    Web App (app/)                        │
-│              React + Redux + Firebase                    │
+│              React + Redux + Go backend                  │
 │         (runs in browser, desktop, extension)            │
 └─────────────────────────────────────────────────────────┘
                            │
@@ -90,5 +90,5 @@ Requestly follows a modular architecture:
 # External Dependencies
 
 The code in this repo integrates with:
-- `../requestly-cloud/` - Firebase Cloud Functions backend (authentication, database, serverless functions)
+- `local-auth-server/` - Go backend (username/password auth, document store, realtime, file storage)
 - `../requestly-desktop-app/` - Electron desktop app wrapper (loads `app/` UI and runs proxy for interception)

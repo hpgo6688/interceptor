@@ -1,5 +1,5 @@
-import { doc, getFirestore, updateDoc } from "firebase/firestore";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { doc, getFirestore, updateDoc } from "services/backend/firestore";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { Invite } from "types";
 
 export const renameWorkspace = async (teamId: string, newName: string) => {

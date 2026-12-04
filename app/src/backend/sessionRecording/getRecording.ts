@@ -1,8 +1,7 @@
-import { getFirestore, doc, getDoc } from "firebase/firestore";
+import { getFirestore, doc, getDoc } from "services/backend/firestore";
 
 import { COLLECTION_NAME } from "./constants";
-import firebaseApp from "../../firebase";
-import { getFile } from "services/firebaseStorageService";
+import { getFile } from "services/storageService";
 import { SessionRecordingMetadata } from "views/features/sessions/SessionViewer/types";
 import { getOwnerId } from "backend/utils";
 
@@ -29,7 +28,7 @@ export const getRecording = async (
     throw new Error("Workspace ID is undefined");
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const sessionRecordingRef = doc(db, COLLECTION_NAME, sessionId);
   const snapshot = await getDoc(sessionRecordingRef);
 

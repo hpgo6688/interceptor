@@ -104,7 +104,8 @@ const config = async ({ mode }) => {
     },
     server: {
       open: false,
-      port: 3000,
+      port: 41237,
+      strictPort: true,
       fs: {
         allow: [".."],
       },

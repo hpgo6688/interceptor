@@ -15,7 +15,7 @@ import { getLongFormatDateString } from "utils/DateTimeUtils";
 import { IoMdAdd } from "@react-icons/all-files/io/IoMdAdd";
 import { RequestBillingTeamAccessModal } from "../modals/RequestBillingTeamAccessModal/RequestBillingTeamAccessModal";
 import "./index.scss";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { toast } from "utils/Toast";
 
 export const OtherBillingTeamDetails: React.FC = () => {

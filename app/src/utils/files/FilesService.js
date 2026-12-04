@@ -1,21 +1,18 @@
-import firebaseApp from "../../firebase";
-import { getAuth } from "firebase/auth";
-import { getDatabase, ref, remove } from "firebase/database";
-import { getStorage, ref as storageRef, deleteObject, uploadBytes, getDownloadURL } from "firebase/storage";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getLocalUser } from "features/localAuth";
+import { getDatabase, ref, remove } from "services/backend/database";
+import { getStorage, ref as storageRef, deleteObject, uploadBytes, getDownloadURL } from "services/backend/storage";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 
 //UTILS
 import { getShortenedUrl } from "./urlUtils";
 
 function deleteFileFromDatabase(fileId) {
-  const auth = getAuth(firebaseApp);
-
   const database = getDatabase();
-  return remove(ref(database, "/users/" + auth.currentUser.uid + "/files/" + fileId));
+  return remove(ref(database, "/users/" + getLocalUser()?.uid + "/files/" + fileId));
 }
 
 export function deleteFile(file) {
-  const storage = getStorage(firebaseApp);
+  const storage = getStorage();
   return deleteObject(storageRef(storage, "/" + file.filePath)).then(
     () => {
       return deleteFileFromDatabase(file.id);
@@ -29,7 +26,7 @@ export function deleteFile(file) {
 }
 
 export function deleteFileFromStorage(filePath) {
-  const storage = getStorage(firebaseApp);
+  const storage = getStorage();
   return deleteObject(storageRef(storage, "/" + filePath)).catch((error) => {
     if (error.code === "storage/object-not-found") {
       return new Error("File not found");
@@ -74,11 +71,10 @@ function uploadFile(newFile, fileDetails) {
       resolve({ success: false, msg: "Unsupported File Type" });
     });
   }
-  const storage = getStorage(firebaseApp);
-  const auth = getAuth(firebaseApp);
+  const storage = getStorage();
 
   return uploadBytes(
-    storageRef(storage, "/users/" + auth.currentUser.uid + "/files/" + Date.now().toString() + fileDetails.name),
+    storageRef(storage, "/users/" + getLocalUser()?.uid + "/files/" + Date.now().toString() + fileDetails.name),
     newFile
   ).then((result) => {
     return getDownloadURL(result.ref).then((downloadURL) => {
@@ -98,7 +94,7 @@ function uploadFile(newFile, fileDetails) {
 }
 
 export function updateFile(filePath, fileData, file) {
-  const storage = getStorage(firebaseApp);
+  const storage = getStorage();
   const blob = new Blob([fileData], { type: file.contentType });
   const metadata = {
     contentType: file.contentType,

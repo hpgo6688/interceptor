@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { getFirestore, Timestamp, updateDoc, addDoc, collection } from "firebase/firestore";
+import { getFirestore, Timestamp, updateDoc, addDoc, collection } from "services/backend/firestore";
 import { getOwnerId } from "backend/utils";
 import Logger from "lib/logger";
 import { MockRecordType, RQMockCollection } from "components/features/mocksV2/types";
@@ -15,17 +14,17 @@ export const createCollection = async (
     return null;
   }
 
-  const mockCollection = await createCollectionInFirebase(uid, mockCollectionData, teamId);
+  const mockCollection = await createCollectionInBackend(uid, mockCollectionData, teamId);
 
   return mockCollection;
 };
 
-const createCollectionInFirebase = async (
+const createCollectionInBackend = async (
   uid: string,
   mockCollectionData: MockCollectionData,
   teamId?: string
 ): Promise<RQMockCollection | null> => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const mocksRef = collection(db, "mocks");
   const ownerId = getOwnerId(uid, teamId);
 

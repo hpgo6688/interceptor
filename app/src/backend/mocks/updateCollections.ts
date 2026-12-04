@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getFirestore, Timestamp, writeBatch } from "firebase/firestore";
+import { doc, getFirestore, Timestamp, writeBatch } from "services/backend/firestore";
 import { RQMockCollection } from "components/features/mocksV2/types";
 
 export const updateCollections = async (
@@ -10,14 +9,14 @@ export const updateCollections = async (
     return null;
   }
 
-  const result = await updateCollectionsInFirebase(uid, collections);
+  const result = await updateCollectionsInBackend(uid, collections);
 
   return result;
 };
 
-const updateCollectionsInFirebase = async (uid: string, collections: Partial<RQMockCollection>[]): Promise<boolean> => {
+const updateCollectionsInBackend = async (uid: string, collections: Partial<RQMockCollection>[]): Promise<boolean> => {
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const collectionsBatch = writeBatch(db);
 
     collections.forEach((collection) => {

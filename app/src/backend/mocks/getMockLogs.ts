@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { getFirestore, query, collection, getDocs, orderBy, limit } from "firebase/firestore";
+import { getFirestore, query, collection, getDocs, orderBy, limit } from "services/backend/firestore";
 import type { Entry } from "har-format";
 
 export interface Log {
@@ -9,7 +8,7 @@ export interface Log {
 }
 
 export function getMockLogsQuery(mockId: string, numLogs: number = 10) {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const logsRef = collection(db, "mocks", mockId, "logs");
   const q = query(logsRef, orderBy("createdAt", "desc"), limit(numLogs));
 

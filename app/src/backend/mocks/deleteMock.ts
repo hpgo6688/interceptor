@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, updateDoc, getFirestore, Timestamp } from "firebase/firestore";
+import { doc, updateDoc, getFirestore, Timestamp } from "services/backend/firestore";
 import { removeUserMockSelector } from "./common";
 import { getOwnerId } from "backend/utils";
 export const deleteMock = async (uid: string, mockId: string, teamId?: string): Promise<boolean> => {
@@ -8,7 +7,7 @@ export const deleteMock = async (uid: string, mockId: string, teamId?: string): 
   }
   const ownerId = getOwnerId(uid, teamId);
 
-  const success = await deleteMockFromFirebase(mockId);
+  const success = await deleteMockFromBackend(mockId);
   if (success) {
     await removeUserMockSelector(ownerId, mockId);
     return true;
@@ -16,8 +15,8 @@ export const deleteMock = async (uid: string, mockId: string, teamId?: string): 
   return false;
 };
 
-const deleteMockFromFirebase = async (mockId: string): Promise<boolean> => {
-  const db = getFirestore(firebaseApp);
+const deleteMockFromBackend = async (mockId: string): Promise<boolean> => {
+  const db = getFirestore();
   const docRef = doc(db, "mocks", mockId);
 
   const success = await updateDoc(docRef, {

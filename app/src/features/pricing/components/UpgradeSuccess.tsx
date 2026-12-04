@@ -6,7 +6,7 @@ import PageLoader from "components/misc/PageLoader";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { getBillingTeamRedirectURL } from "backend/billing";
 import PATHS from "config/constants/sub/paths";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { getPrettyPlanName } from "utils/FormattingHelper";
 import Logger from "lib/logger";
 

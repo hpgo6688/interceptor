@@ -5,7 +5,7 @@ import { upsertRunConfig } from "./upsertRunConfig";
 import { addRunResult } from "./addRunResult";
 import { captureException } from "./utils";
 
-export const batchCreateCollectionRunDetailsInFirebase = async (
+export const batchCreateCollectionRunDetails = async (
   details: {
     collectionId: RQAPI.CollectionRecord["id"];
     runConfigs?: Record<string, SavedRunConfig>;

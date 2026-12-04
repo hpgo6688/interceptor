@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { RQButton } from "lib/design-system/components";
 import { RQModal } from "lib/design-system/components";
 import { toast } from "utils/Toast";

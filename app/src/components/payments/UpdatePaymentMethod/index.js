@@ -9,8 +9,8 @@ import { loadStripe } from "@stripe/stripe-js";
 // SUB COMPONENTS
 import Alert from "../../misc/Alert";
 import SpinnerColumn from "../../misc/SpinnerColumn";
-// FIREBASE
-import { getFunctions, httpsCallable } from "firebase/functions";
+// BACKEND
+import { getFunctions, httpsCallable } from "services/backend/functions";
 // UTILS
 import { redirectTo404, redirectToTeam, redirectToPersonalSubscription } from "../../../utils/RedirectionUtils";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
@@ -108,11 +108,11 @@ const UpdatePaymentMethod = () => {
       paymentMethodId = paymentMethod.id;
     }
 
-    const firebaseFunctionToCall = mode === "individual" ? "updateIndividualPaymentMethod" : "updateTeamPaymentMethod";
+    const backendFunctionToCall = mode === "individual" ? "updateIndividualPaymentMethod" : "updateTeamPaymentMethod";
 
     if (!hasError) {
       const functions = getFunctions();
-      const updateTeamPaymentMethod = httpsCallable(functions, firebaseFunctionToCall);
+      const updateTeamPaymentMethod = httpsCallable(functions, backendFunctionToCall);
 
       updateTeamPaymentMethod({
         teamId: teamId ? teamId : false,

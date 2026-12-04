@@ -5,7 +5,7 @@ import { WorkspaceShareMenu } from "./WorkspaceShareMenu";
 import { Tooltip } from "antd";
 import { RQButton } from "lib/design-system/components";
 import CopyButton from "components/misc/CopyButton";
-import { httpsCallable, getFunctions } from "firebase/functions";
+import { httpsCallable, getFunctions } from "services/backend/functions";
 import { trackAddTeamMemberSuccess } from "modules/analytics/events/features/teams";
 import { PostShareViewData, WorkspaceSharingTypes } from "../types";
 import { TeamRole } from "types";

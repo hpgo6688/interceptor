@@ -1,4 +1,4 @@
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { BillingTeamJoinRequestAction } from "features/settings/components/BillingTeam/components/BillingDetails/types";
 
 export const reviewBillingTeamJoiningRequest = async (

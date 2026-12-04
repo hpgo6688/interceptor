@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { RQButton } from "lib/design-system-v2/components";
 import { AuthFormInput } from "../RQAuthCard/components/AuthFormInput/AuthFormInput";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { toast } from "utils/Toast";
 import { AuthSyncMetadata } from "../../types";
 import { isEmailValid } from "utils/FormattingHelper";

@@ -1,11 +1,10 @@
-import firebaseApp from "../../firebase";
-import { getFirestore, Timestamp, updateDoc, addDoc, collection } from "firebase/firestore";
+import { getFirestore, Timestamp, updateDoc, addDoc, collection } from "services/backend/firestore";
 import { MockRecordType, RQMockSchema } from "components/features/mocksV2/types";
 import { getOwnerId } from "backend/utils";
 import { updateUserMockSelectorsMap, uploadResponseBodyFiles } from "./common";
 import { BODY_IN_BUCKET_ENABLED } from "./constants";
 import { createMockDataPath, createResponseBodyFilepath } from "./utils";
-import { updateMockFromFirebase } from "./updateMock";
+import { updateMockFromBackend } from "./updateMock";
 import Logger from "lib/logger";
 
 export const createMock = async (
@@ -32,7 +31,7 @@ export const createMock = async (
     mockData.storagePath = createMockDataPath(uid, mockData.id, teamId);
   }
 
-  const mockId = await createMockFromFirebase(uid, mockData, teamId);
+  const mockId = await createMockFromBackend(uid, mockData, teamId);
 
   if (mockId) {
     await updateUserMockSelectorsMap(ownerId, mockId, mockData, collectionId);
@@ -48,8 +47,8 @@ export const createMock = async (
   return null;
 };
 
-const createMockFromFirebase = async (uid: string, mockData: RQMockSchema, teamId?: string): Promise<string | null> => {
-  const db = getFirestore(firebaseApp);
+const createMockFromBackend = async (uid: string, mockData: RQMockSchema, teamId?: string): Promise<string | null> => {
+  const db = getFirestore();
   const rootMocksCollectionRef = collection(db, "mocks");
 
   const ownerId = getOwnerId(uid, teamId);
@@ -84,5 +83,5 @@ const updateResponseFilePath = async (uid: string, mockData: RQMockSchema, teamI
     response.filePath = createResponseBodyFilepath(uid, mockData.id, response.id, teamId);
   });
 
-  await updateMockFromFirebase(uid, mockData.id, mockData);
+  await updateMockFromBackend(uid, mockData.id, mockData);
 };

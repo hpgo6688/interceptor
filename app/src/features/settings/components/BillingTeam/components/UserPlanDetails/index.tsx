@@ -14,8 +14,7 @@ import { globalActions } from "store/slices/global/slice";
 import { PRICING } from "features/pricing";
 import Logger from "lib/logger";
 import APP_CONSTANTS from "config/constants";
-import firebaseApp from "../../../../../../firebase";
-import { doc, getDoc, getFirestore } from "firebase/firestore";
+import { doc, getDoc, getFirestore } from "services/backend/firestore";
 import SubscriptionInfo from "features/settings/components/Profile/ActiveLicenseInfo/SubscriptionInfo";
 import "./index.scss";
 import { PlanStatus, PlanType } from "../../types";
@@ -65,7 +64,7 @@ export const UserPlanDetails = () => {
     }
 
     if (activeWorkspaceId) {
-      const db = getFirestore(firebaseApp);
+      const db = getFirestore();
       const teamsRef = doc(db, "teams", activeWorkspaceId);
       getDoc(teamsRef)
         .then((docSnap) => {

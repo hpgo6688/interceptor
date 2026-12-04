@@ -6,17 +6,16 @@ import { Button } from "antd";
 import APP_CONSTANTS from "config/constants";
 import { SOURCE } from "modules/analytics/events/common/constants";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
-import firebaseApp from "../../../../../firebase";
 import {
   getFirestore,
   collection,
   orderBy,
-  query as firebaseQuery,
+  query as backendQuery,
   limit,
   where,
   startAfter,
   onSnapshot,
-} from "firebase/firestore";
+} from "services/backend/firestore";
 import { filterUniqueObjects } from "utils/FormattingHelper";
 import ShareRecordingModal from "../../ShareRecordingModal";
 import ProtectedRoute from "components/authentication/ProtectedRoute";
@@ -73,14 +72,14 @@ const SessionsIndexPage = () => {
 
     setIsTableLoading(true);
     const records = [];
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const collectionRef = collection(db, "session-recordings");
     const ownerId = getOwnerId(user?.details?.profile?.uid, activeWorkspaceId);
 
     let query = null;
 
     if (lastDoc) {
-      query = firebaseQuery(
+      query = backendQuery(
         collectionRef,
         where("ownerId", "==", ownerId),
         orderBy("sessionAttributes.startTime", "desc"),
@@ -88,7 +87,7 @@ const SessionsIndexPage = () => {
         limit(pageSize)
       );
     } else {
-      query = firebaseQuery(
+      query = backendQuery(
         collectionRef,
         where("ownerId", "==", ownerId),
         orderBy("sessionAttributes.startTime", "desc"),

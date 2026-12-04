@@ -12,7 +12,7 @@ import {
   resetPassword,
   googleSignInDesktopApp,
   appleSignIn,
-} from "actions/FirebaseActions";
+} from "actions/AccountActions";
 //CONSTANTS
 // @ts-ignore
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
@@ -21,6 +21,7 @@ import { redirectToForgotPassword } from "utils/RedirectionUtils";
 import { getAuthErrorMessage, AuthTypes } from "components/authentication/utils";
 import { isLocalStoragePresent } from "utils/AppUtils";
 import { clientStorageService } from "services/clientStorageService";
+import { endLocalSession, hasLocalSession } from "features/localAuth";
 
 const showError = (err: string) => {
   toast.error(err, 3);
@@ -177,6 +178,11 @@ export const handleResetPasswordOnClick = (
 
 export const handleLogoutButtonOnClick = async (appMode: string, isWorkspaceMode: boolean, dispatch: any) => {
   try {
+    if (hasLocalSession()) {
+      // Local (username/password) account: clears the token and resets the user state.
+      endLocalSession(dispatch);
+    }
+
     if (!window.uid || !isLocalStoragePresent(appMode)) {
       return signOut();
     }

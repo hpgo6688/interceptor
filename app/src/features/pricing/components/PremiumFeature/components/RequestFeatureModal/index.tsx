@@ -9,7 +9,7 @@ import { HiOutlinePaperAirplane } from "@react-icons/all-files/hi/HiOutlinePaper
 import { RiCloseCircleLine } from "@react-icons/all-files/ri/RiCloseCircleLine";
 import { RiCheckboxCircleLine } from "@react-icons/all-files/ri/RiCheckboxCircleLine";
 import { CloseOutlined } from "@ant-design/icons";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { capitalize } from "lodash";
 import { globalActions } from "store/slices/global/slice";
 import { trackUpgradeOptionClicked, trackUpgradePopoverViewed } from "../../analytics";

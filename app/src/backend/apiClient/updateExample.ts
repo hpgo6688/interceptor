@@ -1,6 +1,5 @@
 import { RQAPI } from "features/apiClient/types";
-import { doc, getFirestore, setDoc, Timestamp } from "firebase/firestore";
-import firebaseApp from "../../firebase";
+import { doc, getFirestore, setDoc, Timestamp } from "services/backend/firestore";
 import { getOwnerId } from "backend/utils";
 import { sanitizeExample } from "./utils";
 import { APIS_NODE, EXAMPLES_REQUESTS_NODE } from "./constants";
@@ -12,7 +11,7 @@ export const updateExample = async (
   teamId?: string
 ): RQAPI.ApiClientRecordPromise => {
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const ownerId = getOwnerId(uid, teamId);
 
     const sanitizedExample = sanitizeExample(example);

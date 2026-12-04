@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { readAccessTokenFromUrl, urlWithoutAccessToken } from "./accessToken";
 
 const ORIGIN = "https://app.requestly.io";
-// Shaped like a Firebase custom token: three base64url parts joined by dots.
+// Shaped like a Backend custom token: three base64url parts joined by dots.
 const TOKEN = "eyJhbGciOiJSUzI1NiJ9.eyJ1aWQiOiJicm93c2Vyc3RhY2stMSJ9.c2lnLV9fXw-_";
 
 describe("readAccessTokenFromUrl", () => {

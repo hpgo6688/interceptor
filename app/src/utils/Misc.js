@@ -2,10 +2,10 @@ import { isExtensionInstalled } from "actions/ExtensionActions";
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
 import APP_CONSTANTS from "config/constants";
 import { toast } from "utils/Toast.js";
-import { getAttrFromFirebase, submitAttrUtil } from "./AnalyticsUtils";
+import { getAttrFromBackend, submitAttrUtil } from "./AnalyticsUtils";
 import { dateObjToDateString, getOldestDate } from "./DateTimeUtils";
 import { trackDesktopAppInstalled } from "modules/analytics/events/misc/installation";
-import { getValueAsPromise } from "actions/FirebaseActions";
+import { getValueAsPromise } from "actions/AccountActions";
 import { isEmailVerified } from "./AuthUtils";
 import moment from "moment";
 import { EmailType } from "@requestly/shared/types/common";
@@ -79,11 +79,11 @@ export const getAndUpdateInstallationDate = async (appMode, doUpdate, isUserLogg
   // eslint-disable-next-line
   return new Promise(async (resolve) => {
     if (isUserLoggedIn) {
-      const dateFromFirebase = await getAttrFromFirebase(attrName);
+      const dateFromBackend = await getAttrFromBackend(attrName);
 
       const oldestInstallationDate = getOldestDate([
         getLocalInstallationDate(attrName, doUpdate, appMode),
-        dateFromFirebase,
+        dateFromBackend,
       ]);
 
       if (doUpdate) {
@@ -153,7 +153,7 @@ export const parseGravatarImage = (urlString) => {
 };
 
 // Modifies the original object! Deep clone prior if required
-export const sanitizeDataForFirebase = (myObject) => {
+export const sanitizeDataForBackend = (myObject) => {
   // Remove undefined values, if any
   if (typeof myObject === "object" && !Array.isArray(myObject) && myObject !== null) {
     myObject = JSON.parse(JSON.stringify(myObject, (k, v) => (v === undefined ? null : v)));

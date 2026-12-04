@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 import { Col, Row, Button, Typography } from "antd";
 import TeamMembersTable from "./TeamMembersTable";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { PlusOutlined } from "@ant-design/icons";
 import PublicInviteLink from "./PublicInviteLink";
 import "./MembersDetails.css";

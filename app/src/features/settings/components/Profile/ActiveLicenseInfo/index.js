@@ -4,11 +4,10 @@ import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import GetASubscription from "./GetASubscription";
 import SubscriptionInfo from "./SubscriptionInfo";
 import { useSelector } from "react-redux";
-import { getAttrFromFirebase } from "utils/AnalyticsUtils";
+import { getAttrFromBackend } from "utils/AnalyticsUtils";
 import { Row, Space } from "antd";
 import ManageSubscription from "./ManageSubscription/ManageSubscription";
-import { doc, getDoc, getFirestore } from "firebase/firestore";
-import firebaseApp from "../../../../../firebase";
+import { doc, getDoc, getFirestore } from "services/backend/firestore";
 import Logger from "lib/logger";
 import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
 
@@ -41,7 +40,7 @@ const ActiveLicenseInfo = ({
 
   useEffect(() => {
     if (activeWorkspaceId) {
-      const db = getFirestore(firebaseApp);
+      const db = getFirestore();
       const teamsRef = doc(db, "teams", activeWorkspaceId);
       getDoc(teamsRef)
         .then((docSnap) => {
@@ -62,7 +61,7 @@ const ActiveLicenseInfo = ({
           Logger.log("Error while fetching appsumo details for team");
         });
     } else {
-      getAttrFromFirebase("session_replay_lifetime_pro")
+      getAttrFromBackend("session_replay_lifetime_pro")
         .then((val) => {
           if (val) {
             setIsSessionReplayLifetimeActive(true);

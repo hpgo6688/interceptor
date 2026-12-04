@@ -1,6 +1,5 @@
-import firebaseApp from "../../../firebase";
-import { collection, deleteDoc, doc, getDoc, getFirestore, updateDoc } from "firebase/firestore";
-import { deleteObject, getStorage, ref } from "firebase/storage";
+import { collection, deleteDoc, doc, getDoc, getFirestore, updateDoc } from "services/backend/firestore";
+import { deleteObject, getStorage, ref } from "services/backend/storage";
 import { toast } from "utils/Toast";
 import {
   trackSessionRecordingDescriptionUpdated,
@@ -14,7 +13,7 @@ import Logger from "lib/logger";
 const COLLECTION_NAME = "session-recordings";
 
 export const fetchCurrentEmails = async (id: string) => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const docSnap = await getDoc(doc(collection(db, COLLECTION_NAME), id));
   if (docSnap.exists()) {
     return docSnap.data().accessEmails;
@@ -26,8 +25,8 @@ export const fetchCurrentEmails = async (id: string) => {
 };
 
 export const deleteRecording = async (id: string, eventsFilePath: string) => {
-  const db = getFirestore(firebaseApp);
-  const storage = getStorage(firebaseApp);
+  const db = getFirestore();
+  const storage = getStorage();
   try {
     await deleteDoc(doc(db, COLLECTION_NAME, id));
     let resourcePath = eventsFilePath;
@@ -98,7 +97,7 @@ export const updateSessionRecordingProperties = async (
   id: string,
   partialUpdateObject: Partial<SessionRecordingMetadata>
 ) => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   partialUpdateObject.updatedTs = Date.now();
   partialUpdateObject.lastUpdatedBy = userId;
   await updateDoc(doc(collection(db, COLLECTION_NAME), id), partialUpdateObject);

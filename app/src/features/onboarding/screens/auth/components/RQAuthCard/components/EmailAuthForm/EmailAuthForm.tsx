@@ -2,7 +2,7 @@ import React, { useCallback, useState } from "react";
 import { Button } from "antd";
 import { AuthFormInput } from "../AuthFormInput/AuthFormInput";
 import { RQButton } from "lib/design-system/components";
-import { emailSignIn } from "actions/FirebaseActions";
+import { emailSignIn } from "actions/AccountActions";
 import { toast } from "utils/Toast";
 import { AuthTypes, getAuthErrorMessage } from "components/authentication/utils";
 import { getGreeting } from "utils/FormattingHelper";

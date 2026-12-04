@@ -2,18 +2,17 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { Row, Col, Button } from "antd";
 import { isEmpty } from "lodash";
-// Firebase
-import firebaseApp from "../../../../../../../../firebase";
+// Backend
 import {
   getFirestore,
   collection,
   doc,
   orderBy,
-  query as firebaseQuery,
+  query as backendQuery,
   limit,
   startAfter,
   getDocs,
-} from "firebase/firestore";
+} from "services/backend/firestore";
 // Sub Components
 import SpinnerColumn from "../../../../../../../../components/misc/SpinnerColumn";
 // UTILS
@@ -47,15 +46,15 @@ const InvoiceTable = ({ mode, teamId }) => {
     let records = [];
     const collectionName = mode === "individual" ? "individualSubscriptions" : "teams";
     const documentName = mode === "individual" ? user?.details?.profile?.uid : teamId;
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const collectionRef = collection(doc(collection(db, collectionName), documentName), "invoices");
 
     let query = null;
 
     if (lastDoc) {
-      query = firebaseQuery(collectionRef, orderBy("created", "desc"), startAfter(lastDoc), limit(invoicesCount));
+      query = backendQuery(collectionRef, orderBy("created", "desc"), startAfter(lastDoc), limit(invoicesCount));
     } else {
-      query = firebaseQuery(collectionRef, orderBy("created", "desc"), limit(invoicesCount));
+      query = backendQuery(collectionRef, orderBy("created", "desc"), limit(invoicesCount));
     }
 
     getDocs(query).then((documentSnapshots) => {

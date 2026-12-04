@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Button, Space } from "antd";
 import { FaExclamationCircle } from "@react-icons/all-files/fa/FaExclamationCircle";
 import { Row, Col, Container, Card, CardBody } from "reactstrap";
-// FIREBASE
-import { getFunctions, httpsCallable } from "firebase/functions";
+// BACKEND
+import { getFunctions, httpsCallable } from "services/backend/functions";
 // SUB COMPONENTS
 import SpinnerColumn from "../../../misc/SpinnerColumn";
 import { isEmpty } from "lodash";

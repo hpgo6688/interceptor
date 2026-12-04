@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { collection, getDocs, getFirestore, query, where } from "firebase/firestore";
+import { collection, getDocs, getFirestore, query, where } from "services/backend/firestore";
 import { RQAPI } from "features/apiClient/types";
 import Logger from "lib/logger";
 import { enforceLatestRecordSchema } from "./parser";
@@ -13,7 +12,7 @@ const getApiRecordExamples = async (
     return { success: false, data: [] };
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const examplesRef = collection(db, APIS_NODE, parentRequestId, EXAMPLES_REQUESTS_NODE);
 
   try {

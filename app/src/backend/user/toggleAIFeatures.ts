@@ -1,5 +1,4 @@
-import { doc, getDoc, getFirestore, updateDoc } from "firebase/firestore";
-import firebaseApp from "../../firebase";
+import { doc, getDoc, getFirestore, updateDoc } from "services/backend/firestore";
 
 export const toggleAIFeatures = async (
   userId: string | undefined,
@@ -12,7 +11,7 @@ export const toggleAIFeatures = async (
     };
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   const docRef = doc(db, "users", userId);
 
   const snapshot = await getDoc(docRef);

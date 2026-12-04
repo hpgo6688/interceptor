@@ -11,7 +11,7 @@ import { ONBOARDING_STEPS } from "features/onboarding/types";
 import { MdCheck } from "@react-icons/all-files/md/MdCheck";
 import Logger from "lib/logger";
 import { toast } from "utils/Toast";
-import { getValueAsPromise, updateUserInFirebaseAuthUser, updateValueAsPromise } from "actions/FirebaseActions";
+import { getValueAsPromise, updateUserAccount, updateValueAsPromise } from "actions/AccountActions";
 import { OnboardingLoader } from "features/onboarding/components/loader";
 import { m, AnimatePresence } from "framer-motion";
 import {
@@ -156,7 +156,7 @@ export const PersonaScreen: React.FC<Props> = ({ isOpen }) => {
       handleSetPersona(),
       handleUpdateIndustry(),
       handleSetFullName(),
-      updateUserInFirebaseAuthUser({ displayName: fullName || user.details?.profile?.displayName }),
+      updateUserAccount({ displayName: fullName || user.details?.profile?.displayName }),
     ])
       .then(() => {
         trackAppOnboardingStepCompleted(ONBOARDING_STEPS.PERSONA);

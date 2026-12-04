@@ -6,7 +6,7 @@ import ActiveLicenseInfo from "../ActiveLicenseInfo";
 import InvoiceTable from "../ManageTeams/TeamViewer/BillingDetails/InvoiceTable";
 // CONSTANTS
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
-// Firebase
+// Backend
 const PersonalSubscription = () => {
   const renderBillingDetails = () => {
     return (

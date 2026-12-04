@@ -1,4 +1,4 @@
-import { removeValueAsPromise, updateValueAsPromise } from "../../actions/FirebaseActions";
+import { removeValueAsPromise, updateValueAsPromise } from "../../actions/AccountActions";
 import {
   updateUserSyncRecords,
   removeUserSyncRecords,

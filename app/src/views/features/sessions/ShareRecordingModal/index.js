@@ -7,13 +7,12 @@ import { AiOutlineLink } from "@react-icons/all-files/ai/AiOutlineLink";
 import { getSessionRecordingSharedLink } from "utils/PathUtils";
 import { ShareAltOutlined } from "@ant-design/icons";
 import { IoEarthOutline } from "@react-icons/all-files/io5/IoEarthOutline";
-import firebaseApp from "../../../../firebase";
 import { FiLock } from "@react-icons/all-files/fi/FiLock";
 import { FiUsers } from "@react-icons/all-files/fi/FiUsers";
 import SpinnerColumn from "components/misc/SpinnerColumn";
 import { trackSessionRecordingShareLinkCopied } from "features/sessionBook/analytics";
 import { trackIframeEmbedCopied } from "modules/analytics/events/features/sessionRecording";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { fetchCurrentEmails, updateVisibility } from "../api";
 import { Visibility } from "../SessionViewer/types";
 import { useSelector } from "react-redux";
@@ -175,7 +174,7 @@ const ShareRecordingModal = ({
 
       await updateVisibility(user?.details?.profile?.uid, recordingId, "custom", currentEmails);
 
-      const functions = getFunctions(firebaseApp);
+      const functions = getFunctions();
       const sendSessionRecordingAsEmail = httpsCallable(functions, "sessionRecording-sendRecordingAsEmail");
 
       if (recipients.length > 0) {

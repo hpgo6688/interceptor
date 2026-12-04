@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { PlusOutlined } from "@ant-design/icons";
 import ProCard from "@ant-design/pro-card";
 import { Button, Col, Form, Input, Row, Typography } from "antd";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { useNavigate } from "react-router-dom";
 import * as Sentry from "@sentry/react";
 

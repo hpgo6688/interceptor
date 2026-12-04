@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getFirestore, onSnapshot } from "firebase/firestore";
+import { doc, getFirestore, onSnapshot } from "services/backend/firestore";
 import { globalActions } from "store/slices/global/slice";
 import { getPlanName, isPremiumUser } from "utils/PremiumUtils";
 import Logger from "lib/logger";
@@ -8,7 +7,7 @@ import { isSetappBuild } from "../../utils/AppUtils";
 export const userSubscriptionDocListener = (dispatch, uid) => {
   if (uid) {
     try {
-      const db = getFirestore(firebaseApp);
+      const db = getFirestore();
       const userSubscriptionDocRef = doc(db, "individualSubscriptions", uid);
       onSnapshot(
         userSubscriptionDocRef,

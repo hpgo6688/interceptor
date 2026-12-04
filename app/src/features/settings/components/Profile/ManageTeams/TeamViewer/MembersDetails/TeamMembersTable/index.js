@@ -5,7 +5,7 @@ import { Avatar, Badge, Col, Row, Table } from "antd";
 //CONSTANTS
 import APP_CONSTANTS from "config/constants";
 import { isEmpty } from "lodash";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import SpinnerColumn from "../../../../../../../../components/misc/SpinnerColumn";
 import { toast } from "utils/Toast.js";
 import { redirectToWorkspaceSettings } from "../../../../../../../../utils/RedirectionUtils";

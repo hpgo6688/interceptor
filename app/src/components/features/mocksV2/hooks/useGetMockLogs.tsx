@@ -1,5 +1,5 @@
 import { getMockLogsQuery, Log } from "backend/mocks/getMockLogs";
-import { onSnapshot } from "firebase/firestore";
+import { onSnapshot } from "services/backend/firestore";
 
 import { useEffect, useState } from "react";
 

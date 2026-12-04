@@ -13,6 +13,8 @@ import { m } from "framer-motion";
 import APP_CONSTANTS from "config/constants";
 import { useFeatureValue } from "@growthbook/growthbook-react";
 import { CompaniesLogoBanner } from "./components/CompaniesLogoBanner";
+import { OnboardingCard } from "features/onboarding/componentsV2/OnboardingCard/OnboardingCard";
+import { LocalAuthCard, isLocalAuthEnabled } from "features/localAuth";
 import "./index.scss";
 
 interface Props {
@@ -53,6 +55,23 @@ export const AuthScreen: React.FC<Props> = ({
       trackAppOnboardingStepCompleted(ONBOARDING_STEPS.AUTH);
     }
   }, [user.loggedIn, dispatch, isOnboarding]);
+
+  if (isLocalAuthEnabled()) {
+    // Local (username/password) auth: replaces the email forms.
+    return (
+      <div className="onboarding-auth-screen-wrapper">
+        <OnboardingCard>
+          <LocalAuthCard
+            defaultMode={authMode === AUTH.ACTION_LABELS.SIGN_UP ? "register" : "login"}
+            onSuccess={() => {
+              callback();
+              toggleAuthModal();
+            }}
+          />
+        </OnboardingCard>
+      </div>
+    );
+  }
 
   return (
     <div className={`onboarding-auth-screen-wrapper ${onboardingVariation === "variant3" ? "variant3" : ""}`}>

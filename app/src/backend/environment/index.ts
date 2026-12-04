@@ -1,4 +1,3 @@
-import firebaseApp from "firebase";
 import {
   addDoc,
   collection,
@@ -13,7 +12,7 @@ import {
   setDoc,
   updateDoc,
   where,
-} from "firebase/firestore";
+} from "services/backend/firestore";
 import { EnvironmentData, EnvironmentMap } from "./types";
 import { CollectionVariableMap, RQAPI } from "features/apiClient/types";
 import {
@@ -25,7 +24,7 @@ import { captureException, patchMissingIdInVariables } from "backend/apiClient/u
 import { isGlobalEnvironment } from "features/apiClient/screens/environment/utils";
 import { NativeError } from "errors/NativeError";
 
-const db = getFirestore(firebaseApp);
+const db = getFirestore();
 
 const getDocPath = (ownerId: string, environmentId: string) => {
   return doc(db, "environments", ownerId, "environments", environmentId);

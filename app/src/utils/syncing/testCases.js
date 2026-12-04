@@ -1,4 +1,4 @@
-// Case 1 => When the data is the exact same in firebase and local storage. We call it similarData. We expect the merged data to be exactly same with similarData
+// Case 1 => When the data is the exact same in backend and local storage. We call it similarData. We expect the merged data to be exactly same with similarData
 
 export const similarData = [
   {
@@ -173,9 +173,9 @@ export const outdatedData = [
   },
 ];
 
-// Case 3 => When the data in firebase and local storage differ from each other. We call one firebaseData and the other localData. We expect the merged data to be union of both firebaseData and localData and we call it mergedData
+// Case 3 => When the data in backend and local storage differ from each other. We call one backendData and the other localData. We expect the merged data to be union of both backendData and localData and we call it mergedData
 
-export const firebaseData = [
+export const backendData = [
   {
     createdBy: null,
     creationDate: 1637883809503,

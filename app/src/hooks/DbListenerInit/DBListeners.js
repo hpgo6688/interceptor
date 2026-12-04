@@ -48,8 +48,8 @@ const DBListeners = () => {
 
     // Unsubscribe any existing listener
     if (window.unsubscribeSyncingNodeRef.current && isArray(window.unsubscribeSyncingNodeRef.current)) {
-      window.unsubscribeSyncingNodeRef.current.forEach((removeFirebaseListener) => {
-        removeFirebaseListener && removeFirebaseListener();
+      window.unsubscribeSyncingNodeRef.current.forEach((removeBackendListener) => {
+        removeBackendListener && removeBackendListener();
       });
     }
 

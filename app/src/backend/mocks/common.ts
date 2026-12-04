@@ -1,7 +1,6 @@
 import { RQMockCollection, RQMockSchema } from "components/features/mocksV2/types";
-import firebaseApp from "../../firebase";
-import { collection, doc, deleteField, getFirestore, setDoc, updateDoc, getDoc } from "firebase/firestore";
-import { createFile } from "services/firebaseStorageService";
+import { collection, doc, deleteField, getFirestore, setDoc, updateDoc, getDoc } from "services/backend/firestore";
+import { createFile } from "services/storageService";
 import { createResponseBodyFilepath } from "./utils";
 
 export const updateUserMockSelectorsMap = async (
@@ -10,7 +9,7 @@ export const updateUserMockSelectorsMap = async (
   mockData: RQMockSchema,
   collectionId?: string
 ) => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
 
   const selectorData: Record<string, string> = {
     endpoint: mockData.endpoint,
@@ -44,7 +43,7 @@ export const updateUserMockSelectorsMap = async (
 };
 
 export const removeUserMockSelector = async (ownerId: string, mockId: string) => {
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
 
   const rootUserMocksMetadataRef = collection(db, "user-mocks-metadata");
   const rootUserDocRef = doc(rootUserMocksMetadataRef, ownerId);

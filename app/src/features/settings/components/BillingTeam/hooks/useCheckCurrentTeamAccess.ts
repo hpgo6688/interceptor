@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getAvailableBillingTeams } from "store/features/billing/selectors";
 import { billingActions } from "store/features/billing/slice";
-import { httpsCallable, getFunctions } from "firebase/functions";
+import { httpsCallable, getFunctions } from "services/backend/functions";
 import Logger from "lib/logger";
 
 export const useCheckCurrentTeamAccess = (billingId: string | undefined) => {

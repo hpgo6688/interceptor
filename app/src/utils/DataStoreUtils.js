@@ -1,18 +1,18 @@
-import * as FirebaseActions from "../actions/FirebaseActions";
+import * as AccountActions from "../actions/AccountActions";
 
 const DataStoreUtils = {
   isUserAuthenticated: function (callback) {
-    FirebaseActions.checkUserAuthState(callback);
+    AccountActions.checkUserAuthState(callback);
   },
 
   authenticate: function () {
-    return FirebaseActions.googleSignIn();
+    return AccountActions.googleSignIn();
   },
 
   getValue: function (pathArray) {
     return new Promise((resolve, reject) => {
       try {
-        FirebaseActions.getValue(pathArray, resolve);
+        AccountActions.getValue(pathArray, resolve);
       } catch (e) {
         reject(e);
       }
@@ -20,14 +20,14 @@ const DataStoreUtils = {
   },
 
   setValue: function (pathArray, value) {
-    return FirebaseActions.setValue(pathArray, value);
+    return AccountActions.setValue(pathArray, value);
   },
 
   updateValueAsPromise: function (pathArray, value) {
-    return FirebaseActions.updateValueAsPromise(pathArray, value);
+    return AccountActions.updateValueAsPromise(pathArray, value);
   },
   updateValue: function (pathArray, value) {
-    return FirebaseActions.updateValue(pathArray, value);
+    return AccountActions.updateValue(pathArray, value);
   },
 };
 

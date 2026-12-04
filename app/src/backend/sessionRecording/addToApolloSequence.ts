@@ -1,4 +1,4 @@
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 
 export const addToApolloSequence = (email: string) => {
   const functions = getFunctions();

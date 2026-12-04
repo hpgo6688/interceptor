@@ -1,5 +1,4 @@
-import firebaseApp from "../../firebase";
-import { doc, getDoc, getFirestore, runTransaction } from "firebase/firestore";
+import { doc, getDoc, getFirestore, runTransaction } from "services/backend/firestore";
 import Logger from "lib/logger";
 
 export const updateUsername = async (uid: string, newUsername: string): Promise<any> => {
@@ -14,7 +13,7 @@ export const updateUsername = async (uid: string, newUsername: string): Promise<
 
   newUsername = newUsername.toLowerCase();
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
   try {
     const userDocRef = doc(db, "users", uid);
 
@@ -63,7 +62,7 @@ export const getUsername = async (uid: string): Promise<string | null> => {
     return null;
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
 
   const userDocRef = doc(db, "users", uid);
   const userDoc = await getDoc(userDocRef);
@@ -85,7 +84,7 @@ export const getUsernameStatus = async (username: string): Promise<boolean> => {
     return false;
   }
 
-  const db = getFirestore(firebaseApp);
+  const db = getFirestore();
 
   const usernameDocRef = doc(db, "usernames", username);
   const usernameDoc = await getDoc(usernameDocRef);

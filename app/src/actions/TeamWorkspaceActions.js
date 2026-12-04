@@ -4,23 +4,20 @@ import { isExtensionInstalled } from "./ExtensionActions";
 import { globalActions } from "store/slices/global/slice";
 import { trackWorkspaceSwitched } from "modules/analytics/events/common/teams";
 import {
-  mergeRecordsAndSaveToFirebase,
+  mergeRecordsAndSaveToBackend,
   resetSyncThrottle,
   resetSyncThrottleTimerStart,
 } from "hooks/DbListenerInit/syncingNodeListener";
 import { toast } from "utils/Toast";
 import APP_CONSTANTS from "config/constants";
 import Logger from "lib/logger";
-import { getValueAsPromise } from "./FirebaseActions";
+import { getValueAsPromise } from "./AccountActions";
 import { getRecordsSyncPath, parseRemoteRecords } from "utils/syncing/syncDataUtils";
 import { setSyncState } from "utils/syncing/SyncUtils";
 import { isArray } from "lodash";
 import { workspaceActions } from "store/slices/workspaces/slice";
 import { WorkspaceType } from "features/workspaces/types";
 import { clientStorageService } from "services/clientStorageService";
-import { getAuth } from "firebase/auth";
-import firebaseApp from "../firebase";
-
 export const showSwitchWorkspaceSuccessToast = (teamName) => {
   // Show toast
   if (teamName) toast.info("Switched to " + teamName);
@@ -65,8 +62,8 @@ export const switchWorkspace = async (
   dispatch(globalActions.updateIsRulesListLoading(true));
 
   if (window.unsubscribeSyncingNodeRef.current && isArray(window.unsubscribeSyncingNodeRef.current)) {
-    window.unsubscribeSyncingNodeRef.current.forEach((removeFirebaseListener) => {
-      removeFirebaseListener && removeFirebaseListener();
+    window.unsubscribeSyncingNodeRef.current.forEach((removeBackendListener) => {
+      removeBackendListener && removeBackendListener();
     });
   }
 
@@ -74,10 +71,10 @@ export const switchWorkspace = async (
     if (appMode === GLOBAL_CONSTANTS.APP_MODES.EXTENSION && !isExtensionInstalled()) return;
     // These merge steps are optional - just to ensure consistency
     // These merge steps are  however mandated if we are switching to a given workspace from private and has syncing off
-    // Unsubscribe any existing listener - To prevent race of sync node listener once merged records are set on the firebase
+    // Unsubscribe any existing listener - To prevent race of sync node listener once merged records are set on the backend
     const allRemoteRecords = (await getValueAsPromise(getRecordsSyncPath())) || {};
-    let parsedFirebaseRules = await parseRemoteRecords(appMode, allRemoteRecords);
-    await mergeRecordsAndSaveToFirebase(appMode, parsedFirebaseRules);
+    let parsedBackendRules = await parseRemoteRecords(appMode, allRemoteRecords);
+    await mergeRecordsAndSaveToBackend(appMode, parsedBackendRules);
   };
   needToMergeRecords && (await mergeLocalRecords());
 
@@ -102,11 +99,6 @@ export const switchWorkspace = async (
     // We are switching to pvt workspace
     // Clear team members info
     dispatch(workspaceActions.setActiveWorkspacesMembers({}));
-  }
-
-  if (teamId != null) {
-    await getAuth(firebaseApp).currentUser?.getIdTokenResult(true);
-    Logger.log("Refreshed auth token on workspace switch");
   }
 
   dispatch(workspaceActions.setActiveWorkspaceIds(teamId ? [teamId] : []));

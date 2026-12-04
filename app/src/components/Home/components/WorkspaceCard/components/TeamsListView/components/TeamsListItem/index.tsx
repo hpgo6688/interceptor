@@ -3,7 +3,7 @@ import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { Avatar, Col, Row, Skeleton, Spin, Tooltip, Typography } from "antd";
 import { getUniqueColorForUser } from "utils/teams";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallable } from "services/backend/functions";
 import { RQButton } from "lib/design-system/components";
 import { toast } from "utils/Toast";
 import { redirectToManageWorkspace } from "utils/RedirectionUtils";

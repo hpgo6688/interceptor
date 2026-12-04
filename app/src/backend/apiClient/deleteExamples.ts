@@ -1,12 +1,11 @@
-import { doc, getFirestore, Timestamp, writeBatch } from "firebase/firestore";
-import firebaseApp from "../../firebase";
+import { doc, getFirestore, Timestamp, writeBatch } from "services/backend/firestore";
 import { APIS_NODE, EXAMPLES_REQUESTS_NODE } from "./constants";
 import { RQAPI } from "features/apiClient/types";
 import * as Sentry from "@sentry/react";
 
 export const deleteExamples = async (uid: string, exampleRecords: RQAPI.ExampleApiRecord[]) => {
   try {
-    const db = getFirestore(firebaseApp);
+    const db = getFirestore();
     const exampleRefs = exampleRecords.map((example) =>
       doc(db, APIS_NODE, example.parentRequestId, EXAMPLES_REQUESTS_NODE, example.id)
     );
