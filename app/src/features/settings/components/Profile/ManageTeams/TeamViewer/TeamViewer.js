@@ -31,7 +31,12 @@ const TeamViewer = () => {
     teamId,
   ]);
   const name = teamDetails?.name;
-  const teamOwnerId = teamDetails?.owner;
+  // Fall back to the sole member when owner is missing from persisted/optimistic state.
+  const teamOwnerId =
+    teamDetails?.owner ||
+    (teamDetails?.members && Object.keys(teamDetails.members).length === 1
+      ? Object.keys(teamDetails.members)[0]
+      : undefined);
   const isTeamArchived = teamDetails?.archived;
   const teamMembersCount = teamDetails?.accessCount;
   const isLocalWorkspace = teamDetails?.workspaceType === WorkspaceType.LOCAL;

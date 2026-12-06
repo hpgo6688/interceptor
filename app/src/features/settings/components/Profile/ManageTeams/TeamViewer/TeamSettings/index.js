@@ -27,7 +27,6 @@ const TeamSettings = ({ teamId, isTeamAdmin, isTeamArchived, teamOwnerId }) => {
   const appMode = useSelector(getAppMode);
   const user = useSelector(getUserAuthDetails);
   const userId = user?.details?.profile?.uid;
-  const isLoggedInUserOwner = userId === teamOwnerId;
   const { switchContext } = useWorkspaceViewActions();
 
   if (!teamId) redirectToWorkspaceSettings(navigate, window.location.pathname, "my_profile");
@@ -35,11 +34,17 @@ const TeamSettings = ({ teamId, isTeamAdmin, isTeamArchived, teamOwnerId }) => {
   // Component State
   const [name, setName] = useState("");
   const [originalTeamName, setOriginalTeamName] = useState("");
+  const [ownerId, setOwnerId] = useState(teamOwnerId || "");
   const [isTeamInfoLoading, setIsTeamInfoLoading] = useState(false);
   const [renameInProgress, setRenameInProgress] = useState(false);
   const [deleteInProgress, setDeleteInProgress] = useState(false);
   const [isDeleteModalActive, setIsDeleteModalActive] = useState(false);
   const [isTeamSwitchModalActive, setIsTeamSwitchModalActive] = useState(false);
+
+  // Prefer owner from getTeamInfo; fall back to Redux prop / window.uid.
+  const resolvedOwnerId = ownerId || teamOwnerId || "";
+  const resolvedUserId = userId || window.uid || "";
+  const isLoggedInUserOwner = !!resolvedUserId && resolvedUserId === resolvedOwnerId;
 
   const handleDeleteModalOpen = () => {
     setIsDeleteModalActive(true);
@@ -87,7 +92,8 @@ const TeamSettings = ({ teamId, isTeamAdmin, isTeamArchived, teamOwnerId }) => {
         userId,
       });
     } catch (err) {
-      toast.error("Only owner can delete the workspace!");
+      const msg = err?.message || err?.data?.message || "Failed to delete workspace";
+      toast.error(msg);
     } finally {
       setDeleteInProgress(false);
       handleDeleteModalClose();
@@ -107,6 +113,7 @@ const TeamSettings = ({ teamId, isTeamAdmin, isTeamArchived, teamOwnerId }) => {
         const teamInfo = response.data;
         setName(teamInfo.name);
         setOriginalTeamName(teamInfo.name);
+        if (teamInfo.owner) setOwnerId(teamInfo.owner);
       })
       .catch(() => redirectToWorkspaceSettings(navigate, window.location.pathname, "my_profile"))
       .finally(() => setIsTeamInfoLoading(false));
@@ -136,6 +143,10 @@ const TeamSettings = ({ teamId, isTeamAdmin, isTeamArchived, teamOwnerId }) => {
       })
       .finally(() => setRenameInProgress(false));
   };
+
+  useEffect(() => {
+    if (teamOwnerId) setOwnerId(teamOwnerId);
+  }, [teamOwnerId]);
 
   useEffect(() => {
     stableFetchTeamInfo();
