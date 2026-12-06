@@ -223,6 +223,26 @@ func authorizeDocWrite(tx *gorm.DB, segs []string, uid string, existing *Documen
 		}
 		return nil
 	}
+	if teamID, ok := teamIDFromScopedPath(segs); ok {
+		role, err := teamRole(tx, teamID, uid)
+		if err != nil {
+			return err
+		}
+		if !canWriteTeamContent(role) {
+			return permissionDenied()
+		}
+		return nil
+	}
+	if teamID, ok := teamIDFromOwnerSegment(existing.Owner); ok {
+		role, err := teamRole(tx, teamID, uid)
+		if err != nil {
+			return err
+		}
+		if !canWriteTeamContent(role) {
+			return permissionDenied()
+		}
+		return nil
+	}
 	if existing.Owner != uid {
 		return permissionDenied()
 	}
@@ -248,6 +268,16 @@ func resolveWriteOwner(tx *gorm.DB, segs []string, uid string, existing *Documen
 	}
 
 	if owner, ok := ownerFromPath(segs); ok {
+		if teamID, isTeam := teamIDFromOwnerSegment(owner); isTeam {
+			role, err := teamRole(tx, teamID, uid)
+			if err != nil {
+				return "", err
+			}
+			if !canWriteTeamContent(role) {
+				return "", permissionDenied()
+			}
+			return owner, nil
+		}
 		if owner != uid {
 			return "", permissionDenied()
 		}
@@ -255,8 +285,8 @@ func resolveWriteOwner(tx *gorm.DB, segs []string, uid string, existing *Documen
 	}
 
 	if existing != nil {
-		if existing.Owner != uid {
-			return "", permissionDenied()
+		if err := authorizeDocWrite(tx, segs, uid, existing); err != nil {
+			return "", err
 		}
 		return existing.Owner, nil
 	}
@@ -439,8 +469,12 @@ func runQuery(db *gorm.DB, uid string, req queryRequest) ([]docView, error) {
 	path := strings.Join(segs, "/")
 
 	tx := db.Where("parent = ?", path)
-	// teams are shared by membership; do not pre-filter by the owner column.
-	if segs[0] != "teams" && !publicReadRoots[segs[0]] {
+	// teams and team-owned scoped collections are shared by membership; do not filter by uid owner.
+	if teamID, ok := teamIDFromScopedPath(segs); ok {
+		if !isTeamMember(db, teamID, uid) {
+			return []docView{}, nil
+		}
+	} else if segs[0] != "teams" && !publicReadRoots[segs[0]] {
 		tx = tx.Where("owner = ?", uid)
 	}
 	var rows []Document
@@ -458,8 +492,13 @@ func runQuery(db *gorm.DB, uid string, req queryRequest) ([]docView, error) {
 		if err != nil {
 			continue
 		}
-		if segs[0] == "teams" && !isTeamMemberRole(teamRoleFromData(data, uid)) {
-			continue
+		if segs[0] == "teams" {
+			if !isTeamMemberRole(teamRoleFromData(data, uid)) {
+				continue
+			}
+			if deleted, _ := data["deleted"].(bool); deleted {
+				continue
+			}
 		}
 		if !matchesAll(data, req.Where) {
 			continue

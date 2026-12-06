@@ -187,6 +187,131 @@ func TestTeamSyncRTDBMembership(t *testing.T) {
 	})
 }
 
+func TestTeamsGetTeamInfo(t *testing.T) {
+	forEachBackend(t, func(t *testing.T, r *gin.Engine) {
+		tokenA, uidA := registerUser(t, r, "info_owner")
+		tokenB, _ := registerUser(t, r, "info_other")
+
+		_, out := call(r, "POST", "/api/fn/teams-createTeam", tokenA, map[string]any{"teamName": "InfoTeam"})
+		teamID := out["teamId"].(string)
+
+		code, out := call(r, "POST", "/api/fn/teams-getTeamInfo", tokenA, map[string]any{"teamId": teamID})
+		if code != http.StatusOK || out["success"] != true {
+			t.Fatalf("getTeamInfo: %d %v", code, out)
+		}
+		data := out["data"].(map[string]any)
+		if data["name"] != "InfoTeam" || data["owner"] != uidA {
+			t.Fatalf("unexpected info: %v", data)
+		}
+
+		code, out = call(r, "POST", "/api/fn/teams-getTeamInfo", tokenB, map[string]any{"teamId": teamID})
+		if out["success"] != false {
+			t.Fatalf("non-member getTeamInfo should fail: %d %v", code, out)
+		}
+	})
+}
+
+func TestTeamsDeleteTeam(t *testing.T) {
+	forEachBackend(t, func(t *testing.T, r *gin.Engine) {
+		tokenA, uidA := registerUser(t, r, "del_owner")
+		tokenB, _ := registerUser(t, r, "del_other")
+
+		_, out := call(r, "POST", "/api/fn/teams-createTeam", tokenA, map[string]any{"teamName": "ToDelete"})
+		teamID := out["teamId"].(string)
+
+		// Seed env + invite + teamSync so delete cleans them.
+		envPath := "environments/team-" + teamID + "/environments/global"
+		code, _ := call(r, "PUT", "/api/db/doc?path="+envPath, tokenA, map[string]any{
+			"data": map[string]any{"variables": map[string]any{}},
+		})
+		if code != http.StatusOK {
+			t.Fatalf("seed env: %d", code)
+		}
+		_, _ = call(r, "POST", "/api/fn/invites-createTeamInvites", tokenA, map[string]any{
+			"teamId": teamID, "emails": []any{"del_other"}, "role": "write",
+		})
+		_, _ = call(r, "PUT", "/api/rtdb/value?path=teamSync/"+teamID+"/records", tokenA, map[string]any{
+			"value": map[string]any{"r1": 1},
+		})
+
+		// Non-owner cannot delete.
+		code, out = call(r, "POST", "/api/fn/teams-deleteTeam", tokenB, map[string]any{"teamId": teamID})
+		if code != http.StatusForbidden {
+			t.Fatalf("non-owner delete: expected 403, got %d %v", code, out)
+		}
+
+		code, out = call(r, "POST", "/api/fn/teams-deleteTeam", tokenA, map[string]any{"teamId": teamID})
+		if code != http.StatusOK || out["success"] != true {
+			t.Fatalf("owner delete: %d %v", code, out)
+		}
+
+		_, out = call(r, "GET", "/api/db/doc?path=teams/"+teamID, tokenA, nil)
+		data := out["doc"].(map[string]any)["data"].(map[string]any)
+		if data["deleted"] != true {
+			t.Fatalf("team should be soft-deleted: %v", data)
+		}
+
+		code, out = call(r, "POST", "/api/db/query", tokenA, map[string]any{
+			"collection": "teams",
+			"where": []any{
+				map[string]any{"field": "members." + uidA + ".role", "op": "in", "value": []any{"admin", "write", "read"}},
+			},
+		})
+		if code != http.StatusOK {
+			t.Fatalf("query after delete: %d %v", code, out)
+		}
+		for _, raw := range out["docs"].([]any) {
+			doc := raw.(map[string]any)
+			if doc["id"] == teamID {
+				t.Fatalf("deleted team must not appear in query results")
+			}
+		}
+
+		_, out = call(r, "GET", "/api/db/doc?path="+envPath, tokenA, nil)
+		if out["exists"] != false {
+			t.Fatalf("env docs should be removed: %v", out)
+		}
+		_, out = call(r, "GET", "/api/rtdb/value?path=teamSync/"+teamID+"/records", tokenA, nil)
+		if out["value"] != nil {
+			t.Fatalf("teamSync should be cleared: %v", out)
+		}
+	})
+}
+
+func TestTeamScopedEnvironmentsWrite(t *testing.T) {
+	forEachBackend(t, func(t *testing.T, r *gin.Engine) {
+		tokenA, _ := registerUser(t, r, "env_admin")
+		tokenB, _ := registerUser(t, r, "env_other")
+
+		_, out := call(r, "POST", "/api/fn/teams-createTeam", tokenA, map[string]any{"teamName": "EnvTeam"})
+		teamID := out["teamId"].(string)
+		path := "environments/team-" + teamID + "/environments/global"
+
+		code, out := call(r, "PUT", "/api/db/doc?path="+path, tokenA, map[string]any{
+			"data": map[string]any{"variables": map[string]any{}},
+		})
+		if code != http.StatusOK {
+			t.Fatalf("admin write team env: %d %v", code, out)
+		}
+
+		code, out = call(r, "GET", "/api/db/doc?path="+path, tokenA, nil)
+		if code != http.StatusOK || out["exists"] != true {
+			t.Fatalf("admin read team env: %d %v", code, out)
+		}
+
+		code, _ = call(r, "PUT", "/api/db/doc?path="+path, tokenB, map[string]any{
+			"data": map[string]any{"variables": map[string]any{"x": 1}},
+		})
+		if code != http.StatusForbidden {
+			t.Fatalf("non-member write team env: expected 403, got %d", code)
+		}
+		code, out = call(r, "GET", "/api/db/doc?path="+path, tokenB, nil)
+		if code != http.StatusForbidden {
+			t.Fatalf("non-member read team env: expected 403, got %d %v", code, out)
+		}
+	})
+}
+
 func TestUnrelatedFunctionsStillDisabled(t *testing.T) {
 	forEachBackend(t, func(t *testing.T, r *gin.Engine) {
 		token, _ := registerUser(t, r, "fn_stub")
@@ -194,7 +319,7 @@ func TestUnrelatedFunctionsStillDisabled(t *testing.T) {
 		if code != http.StatusNotImplemented || out["code"] != "NOT_ENABLED" {
 			t.Fatalf("billing stub: %d %v", code, out)
 		}
-		code, out = call(r, "POST", "/api/fn/teams-getTeamInfo", token, map[string]any{})
+		code, out = call(r, "POST", "/api/fn/teams-getTeamSubscriptionInfo", token, map[string]any{})
 		if code != http.StatusNotImplemented || out["code"] != "NOT_ENABLED" {
 			t.Fatalf("unknown teams fn: %d %v", code, out)
 		}

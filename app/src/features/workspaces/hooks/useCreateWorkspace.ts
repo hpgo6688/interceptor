@@ -211,7 +211,18 @@ export const useCreateWorkspace = ({
               id: response.data.teamId,
               name: workspaceName,
               workspaceType: WorkspaceType.SHARED,
+              owner: userId,
+              accessCount: 1,
+              adminCount: 1,
+              members: userId
+                ? {
+                    [userId]: { role: "admin" as const },
+                  }
+                : {},
+              createdAt: Date.now(),
             };
+            // Optimistic insert so the switcher / active workspace resolve before the teams listener refreshes.
+            dispatch(workspaceActions.upsertWorkspace(workspace));
 
             return workspace;
           }

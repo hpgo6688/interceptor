@@ -16,21 +16,20 @@ export const useWorkspaceFetcher = () => {
   const activeWorkspace = useSelector(getActiveWorkspace);
   const appMode = useSelector(getAppMode);
 
-  const { sharedWorkspaces } = useFetchTeamWorkspaces();
+  const { sharedWorkspaces, hasFetchedTeams } = useFetchTeamWorkspaces();
   useActiveWorkspacesMembersListener();
 
   useEffect(() => {
-    // LOCAL (file-system) workspaces are hidden from the UI (RQ-4696): they only
-    // ever backed the API Client, which has been removed. We no longer fetch or
-    // inject them, so nothing that reads `allWorkspaces` (dropdown, overlay,
-    // settings) surfaces a LOCAL workspace. On-disk data is untouched, and
-    // LOCAL_STORAGE (logged-out) is unaffected — it flows through its own path.
+    // Wait for the first teams snapshot so we don't wipe persisted/optimistic
+    // workspaces with [] on mount or right after login.
+    if (!hasFetchedTeams) return;
+
     try {
       dispatch(workspaceActions.setAllWorkspaces([...sharedWorkspaces]));
     } catch (e) {
       captureException(e);
     }
-  }, [dispatch, sharedWorkspaces]);
+  }, [dispatch, sharedWorkspaces, hasFetchedTeams]);
 
   useEffect(() => {
     if (!user.loggedIn) {

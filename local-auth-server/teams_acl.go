@@ -44,6 +44,10 @@ func isTeamAdminRole(role string) bool {
 	return role == teamRoleAdmin
 }
 
+func canWriteTeamContent(role string) bool {
+	return role == teamRoleAdmin || role == teamRoleWrite
+}
+
 // teamRole loads teams/{teamID} and returns the user's role, or "".
 func teamRole(db *gorm.DB, teamID, uid string) (string, error) {
 	if db == nil || teamID == "" || uid == "" {
@@ -69,7 +73,7 @@ func isTeamMember(db *gorm.DB, teamID, uid string) bool {
 }
 
 // docReadable reports whether uid may read the document at segs.
-// For teams/*, membership in members.{uid}.role is required (owner column alone is not enough).
+// For teams/* and team-owned scoped roots (environments/team-…), membership is required.
 func docReadable(db *gorm.DB, segs []string, owner, uid string, data json.RawMessage) bool {
 	if len(segs) == 0 {
 		return false
@@ -89,6 +93,12 @@ func docReadable(db *gorm.DB, segs []string, owner, uid string, data json.RawMes
 			return err == nil && isTeamMemberRole(role)
 		}
 		return false
+	}
+	if teamID, ok := teamIDFromScopedPath(segs); ok {
+		return isTeamMember(db, teamID, uid)
+	}
+	if teamID, ok := teamIDFromOwnerSegment(owner); ok {
+		return isTeamMember(db, teamID, uid)
 	}
 	return owner != "" && owner == uid
 }

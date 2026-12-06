@@ -9,8 +9,8 @@ import { submitAttrUtil } from "utils/AnalyticsUtils";
 import * as Sentry from "@sentry/react";
 import { getAppMode } from "store/selectors";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
+import { getActiveWorkspaceId } from "store/slices/workspaces/selectors";
 import { Workspace, WorkspaceType } from "features/workspaces/types";
-import { getActiveWorkspaceId } from "features/workspaces/utils";
 
 const db = getFirestore();
 
@@ -25,6 +25,15 @@ const splitMembersBasedOnRoles = (members: any) => {
   return result;
 };
 
+const normalizeWorkspaceType = (raw: unknown): WorkspaceType => {
+  if (raw === WorkspaceType.LOCAL) return WorkspaceType.LOCAL;
+  if (raw === WorkspaceType.PERSONAL) return WorkspaceType.PERSONAL;
+  if (raw === WorkspaceType.LOCAL_STORAGE) return WorkspaceType.LOCAL_STORAGE;
+  // Legacy local-auth writes used lowercase "shared".
+  if (raw === WorkspaceType.SHARED || raw === "shared") return WorkspaceType.SHARED;
+  return WorkspaceType.SHARED;
+};
+
 export const useFetchTeamWorkspaces = () => {
   const dispatch = useDispatch();
   const user = useSelector(getUserAuthDetails);
@@ -32,124 +41,128 @@ export const useFetchTeamWorkspaces = () => {
   const appMode = useSelector(getAppMode);
 
   const [sharedWorkspaces, setSharedWorkspaces] = useState<Workspace[]>([]);
+  // false until the first teams snapshot arrives — prevents wiping Redux with [].
+  const [hasFetchedTeams, setHasFetchedTeams] = useState(false);
 
-  const unsubscribeAvailableTeams = useRef<(() => void) | null>(null);
+  const activeWorkspaceIdRef = useRef(activeWorkspaceId);
+  activeWorkspaceIdRef.current = activeWorkspaceId;
 
-  // Listens to teams available to the user
   useEffect(() => {
-    // This effect is triggered also on activeWorkspace changes, so donot subscribe again if listener is already active
-    if (unsubscribeAvailableTeams.current) {
+    const uid = user?.details?.profile?.uid;
+
+    if (!user?.loggedIn || !uid) {
+      setSharedWorkspaces([]);
+      setHasFetchedTeams(false);
       return;
     }
 
-    const uid = user?.details?.profile?.uid;
-    if (user?.loggedIn && uid) {
-      try {
-        const q = query(collection(db, "teams"), where(`members.${uid}.role`, "in", ["admin", "write", "read"]));
-        unsubscribeAvailableTeams.current = onSnapshot(
-          q,
-          async (querySnapshot) => {
-            const records = querySnapshot.docs
-              .map((team) => {
-                const teamData = team.data();
+    const q = query(collection(db, "teams"), where(`members.${uid}.role`, "in", ["admin", "write", "read"]));
 
-                if (teamData.deleted) return null;
+    const unsubscribe = onSnapshot(
+      q,
+      (querySnapshot) => {
+        const records = querySnapshot.docs
+          .map((team) => {
+            const teamData = team.data();
+            if (!teamData || teamData.deleted) return null;
 
-                if (!teamData.archived && teamData.appsumo) {
-                  submitAttrUtil(APP_CONSTANTS.GA_EVENTS.ATTR.SESSION_REPLAY_LIFETIME_REDEEMED, true);
-                }
-
-                if (teamData?.workspaceType === WorkspaceType.LOCAL) {
-                  return null;
-                }
-
-                const membersPerRole = splitMembersBasedOnRoles(teamData.members);
-
-                const formattedTeamData: any = {
-                  id: team.id,
-                  name: teamData.name,
-                  owner: teamData.owner,
-                  archived: teamData.archived,
-                  subscriptionStatus: teamData.subscriptionStatus,
-                  accessCount: Object.keys(teamData.members).length || 0,
-                  adminCount: membersPerRole.admin?.length || 0,
-                  members: teamData.members,
-                  appsumo: teamData?.appsumo || null,
-                  workspaceType: teamData?.workspaceType || WorkspaceType.SHARED,
-                };
-
-                if (teamData?.browserstackDetails) {
-                  formattedTeamData.browserstackDetails = {
-                    groupId: teamData.browserstackDetails?.groupId,
-                    subGroupId: teamData.browserstackDetails?.subGroupId,
-                  };
-                }
-
-                if (teamData?.migratedToArc) {
-                  formattedTeamData.migratedToArc = teamData.migratedToArc;
-                }
-
-                return formattedTeamData;
-              })
-              .filter(Boolean);
-            setSharedWorkspaces(records);
-
-            if (!activeWorkspaceId) return;
-
-            //FIX ME: the following code's intention is unclear
-            //Showing an alert is unnecessary
-            const found = records.find((team) => team.id === activeWorkspaceId);
-
-            Logger.log("DBG: availableTeamsListener", {
-              teamFound: found,
-              fetchedRecords: records,
-              activeWorkspaceId,
-              hasUserRemovedHimselfRecently: (window as any).hasUserRemovedHimselfRecently,
-            });
-
-            if (!found) {
-              Sentry.captureException(new Error(`No workspace found`), {
-                extra: {
-                  activeWorkspaceId,
-                  hasUserRemovedHimselfRecently: (window as any).hasUserRemovedHimselfRecently,
-                },
-              });
-
-              if (!(window as any).hasUserRemovedHimselfRecently) {
-                alert("You no longer have access to this workspace. Please contact your team admin.");
-              }
-
-              clearCurrentlyActiveWorkspace(dispatch, appMode);
-              toast.info("Verifying storage checksum");
-              setTimeout(() => {
-                window.location.reload();
-              }, 4000);
+            if (!teamData.archived && teamData.appsumo) {
+              submitAttrUtil(APP_CONSTANTS.GA_EVENTS.ATTR.SESSION_REPLAY_LIFETIME_REDEEMED, true);
             }
-          },
-          (error) => {
-            console.log("DBG: availableTeams Query -> error", error);
-            Logger.error(error);
+
+            if (teamData?.workspaceType === WorkspaceType.LOCAL) {
+              return null;
+            }
+
+            const members = teamData.members || {};
+            const membersPerRole = splitMembersBasedOnRoles(members);
+
+            const createdAtRaw = teamData.createdAt;
+            const createdAt =
+              typeof createdAtRaw === "number"
+                ? createdAtRaw
+                : typeof createdAtRaw === "string"
+                ? Date.parse(createdAtRaw) || undefined
+                : undefined;
+
+            const formattedTeamData: Workspace = {
+              id: team.id,
+              name: teamData.name,
+              owner: teamData.owner,
+              archived: teamData.archived,
+              subscriptionStatus: teamData.subscriptionStatus,
+              accessCount: Object.keys(members).length || 0,
+              adminCount: membersPerRole.admin?.length || 0,
+              members,
+              appsumo: teamData?.appsumo || null,
+              workspaceType: normalizeWorkspaceType(teamData?.workspaceType),
+              createdAt,
+            };
+
+            if (teamData?.browserstackDetails) {
+              (formattedTeamData as any).browserstackDetails = {
+                groupId: teamData.browserstackDetails?.groupId,
+                subGroupId: teamData.browserstackDetails?.subGroupId,
+              };
+            }
+
+            if (teamData?.migratedToArc) {
+              (formattedTeamData as any).migratedToArc = teamData.migratedToArc;
+            }
+
+            return formattedTeamData;
+          })
+          .filter(Boolean) as Workspace[];
+
+        setSharedWorkspaces(records);
+        setHasFetchedTeams(true);
+
+        const currentActiveId = activeWorkspaceIdRef.current;
+        if (!currentActiveId) return;
+
+        const found = records.find((team) => team.id === currentActiveId);
+
+        Logger.log("DBG: availableTeamsListener", {
+          teamFound: found,
+          fetchedRecords: records,
+          activeWorkspaceId: currentActiveId,
+          hasUserRemovedHimselfRecently: (window as any).hasUserRemovedHimselfRecently,
+        });
+
+        // Only kick out when other teams loaded but the active one is missing.
+        if (!found && records.length > 0) {
+          Sentry.captureException(new Error(`No workspace found`), {
+            extra: {
+              activeWorkspaceId: currentActiveId,
+              hasUserRemovedHimselfRecently: (window as any).hasUserRemovedHimselfRecently,
+            },
+          });
+
+          if (!(window as any).hasUserRemovedHimselfRecently) {
+            alert("You no longer have access to this workspace. Please contact your team admin.");
           }
-        );
-      } catch (e) {
-        console.log("DBG: availableTeamsListener final catch -> e", e);
-        unsubscribeAvailableTeams.current = null;
+
+          clearCurrentlyActiveWorkspace(dispatch, appMode);
+          toast.info("Verifying storage checksum");
+          setTimeout(() => {
+            window.location.reload();
+          }, 4000);
+        }
+      },
+      (error) => {
+        console.log("DBG: availableTeams Query -> error", error);
+        Logger.error(error);
+        setHasFetchedTeams(true);
       }
-    } else {
-      setSharedWorkspaces([]);
-    }
+    );
 
     return () => {
-      unsubscribeAvailableTeams.current?.();
-      unsubscribeAvailableTeams.current = null;
+      unsubscribe();
     };
-
-    // This effect shouldn't be triggered on change of activeWorkspaceId
-    // So we can safely ignore it in the dependency array
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appMode, dispatch, user?.details?.profile?.uid, user?.loggedIn]);
 
   return {
     sharedWorkspaces,
+    hasFetchedTeams,
   };
 };

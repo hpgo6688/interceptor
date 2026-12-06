@@ -5,14 +5,35 @@ import (
 	"strings"
 )
 
-// userScopedRoots are top-level collections whose second path segment is the owner's uid,
-// e.g. "users/{uid}", "environments/{uid}/environments/{id}". Only that user can access them.
+// userScopedRoots are top-level collections whose second path segment is the owner key:
+// either a user uid ("environments/{uid}/...") or a team workspace ("environments/team-{teamId}/...").
+// Personal paths are uid-only; team-* paths require team membership (see teams_acl.go).
 var userScopedRoots = map[string]bool{
 	"users":                   true,
 	"environments":            true,
 	"trash":                   true,
 	"user-mocks-metadata":     true,
 	"individualSubscriptions": true,
+}
+
+// teamIDFromOwnerSegment parses "team-{teamId}" owner keys used by the app (getOwnerId).
+func teamIDFromOwnerSegment(seg string) (string, bool) {
+	const prefix = "team-"
+	if strings.HasPrefix(seg, prefix) {
+		id := strings.TrimPrefix(seg, prefix)
+		if id != "" {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+// teamIDFromScopedPath returns the team id when segs address a team-owned userScoped root.
+func teamIDFromScopedPath(segs []string) (string, bool) {
+	if len(segs) >= 2 && userScopedRoots[segs[0]] {
+		return teamIDFromOwnerSegment(segs[1])
+	}
+	return "", false
 }
 
 // publicReadRoots can be read by any signed-in user. They cannot be written through the API.

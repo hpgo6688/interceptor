@@ -22,6 +22,7 @@ import { redirectToTeam } from "utils/RedirectionUtils";
 import { useNavigate } from "react-router-dom";
 import { getAvailableBillingTeams } from "store/features/billing/selectors";
 import { isActiveWorkspaceShared } from "store/slices/workspaces/selectors";
+import { workspaceActions } from "store/slices/workspaces/slice";
 import { WorkspaceType } from "features/workspaces/types";
 import "./createOldWorkspaceModal.scss";
 
@@ -136,6 +137,20 @@ export const CreateWorkspaceModalOld: React.FC<Props> = ({ isOpen, defaultWorksp
         });
         return response.data.teamId;
       })();
+
+      const uid = user?.details?.profile?.uid;
+      dispatch(
+        workspaceActions.upsertWorkspace({
+          id: teamId,
+          name: workspaceName,
+          workspaceType: WorkspaceType.SHARED,
+          owner: uid,
+          accessCount: 1,
+          adminCount: 1,
+          members: uid ? { [uid]: { role: "admin" as const } } : {},
+          createdAt: Date.now(),
+        })
+      );
 
       trackNewTeamCreateSuccess(teamId, workspaceName, "create_workspace_modal", workspaceType);
       toast.info("Workspace Created");

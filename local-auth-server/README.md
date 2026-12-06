@@ -103,6 +103,8 @@ Shared team workspaces are implemented on this server (no Firebase Functions).
 | Callable | Purpose |
 | -------- | ------- |
 | `teams-createTeam` | Create `teams/{id}` with caller as admin owner |
+| `teams-deleteTeam` | Owner soft-deletes workspace; clears invites, `teamSync`, and `environments/team-*` |
+| `teams-getTeamInfo` | Team details for Workspace settings (name, owner, …) |
 | `teams-getTeamUsers` | List members |
 | `teams-isTeamAdmin` | Admin check |
 | `teams-getPendingTeamInvites` | Pending invites for the caller |

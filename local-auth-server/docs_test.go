@@ -217,7 +217,7 @@ func TestBatchPreconditionIsAtomic(t *testing.T) {
 func TestFunctionsAreNotEnabled(t *testing.T) {
 	forEachBackend(t, func(t *testing.T, r *gin.Engine) {
 		token, _ := registerUser(t, r, "fn_user")
-		code, out := call(r, "POST", "/api/fn/teams-getTeamInfo", token, map[string]any{})
+		code, out := call(r, "POST", "/api/fn/teams-getTeamSubscriptionInfo", token, map[string]any{})
 		if code != http.StatusNotImplemented || out["code"] != "NOT_ENABLED" {
 			t.Fatalf("fn: %d %v", code, out)
 		}

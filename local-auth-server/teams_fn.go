@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 func newTeamID() string {
@@ -36,8 +37,8 @@ func (s *Server) fnTeamsCreateTeam(c *gin.Context, body json.RawMessage) {
 		return
 	}
 	workspaceType := in.Config.Type
-	if workspaceType == "" {
-		workspaceType = "shared"
+	if workspaceType == "" || workspaceType == "shared" {
+		workspaceType = "SHARED"
 	}
 
 	teamID := newTeamID()
@@ -66,6 +67,166 @@ func (s *Server) fnTeamsCreateTeam(c *gin.Context, body json.RawMessage) {
 		"id":     teamID,
 		"name":   name,
 	})
+}
+
+func (s *Server) fnTeamsGetTeamInfo(c *gin.Context, body json.RawMessage) {
+	user := s.currentUser(c)
+	if user == nil {
+		fail(c, http.StatusUnauthorized, "UNAUTHENTICATED", "Sign in required")
+		return
+	}
+	var in struct {
+		TeamID string `json:"teamId"`
+	}
+	if err := bindFn(body, &in); err != nil || strings.TrimSpace(in.TeamID) == "" {
+		fail(c, http.StatusBadRequest, "BAD_REQUEST", "teamId is required")
+		return
+	}
+	_, data, err := loadTeamData(s.db, in.TeamID)
+	if err != nil {
+		failWithError(c, err)
+		return
+	}
+	if data == nil {
+		c.JSON(http.StatusOK, gin.H{"success": false, "message": "Team not found"})
+		return
+	}
+	if deleted, _ := data["deleted"].(bool); deleted {
+		c.JSON(http.StatusOK, gin.H{"success": false, "message": "Team not found"})
+		return
+	}
+	if !isTeamMemberRole(teamRoleFromData(data, user.ID)) {
+		c.JSON(http.StatusOK, gin.H{"success": false, "message": "Not a team member"})
+		return
+	}
+
+	members, _ := data["members"].(map[string]any)
+	info := gin.H{
+		"id":            in.TeamID,
+		"name":          data["name"],
+		"owner":         data["owner"],
+		"archived":      data["archived"],
+		"deleted":       data["deleted"],
+		"workspaceType": data["workspaceType"],
+		"createdAt":     data["createdAt"],
+		"members":       members,
+		"accessCount":   len(members),
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": info})
+}
+
+func (s *Server) fnTeamsDeleteTeam(c *gin.Context, body json.RawMessage) {
+	user := s.currentUser(c)
+	if user == nil {
+		fail(c, http.StatusUnauthorized, "UNAUTHENTICATED", "Sign in required")
+		return
+	}
+	var in struct {
+		TeamID string `json:"teamId"`
+	}
+	if err := bindFn(body, &in); err != nil || strings.TrimSpace(in.TeamID) == "" {
+		fail(c, http.StatusBadRequest, "BAD_REQUEST", "teamId is required")
+		return
+	}
+
+	doc, data, err := loadTeamData(s.db, in.TeamID)
+	if err != nil {
+		failWithError(c, err)
+		return
+	}
+	if doc == nil || data == nil {
+		fail(c, http.StatusNotFound, "NOT_FOUND", "Team not found")
+		return
+	}
+	owner, _ := data["owner"].(string)
+	if owner != user.ID {
+		fail(c, http.StatusForbidden, "PERMISSION_DENIED", "Only owner can delete the workspace")
+		return
+	}
+	if deleted, _ := data["deleted"].(bool); deleted {
+		c.JSON(http.StatusOK, gin.H{"success": true, "teamId": in.TeamID})
+		return
+	}
+
+	if err := s.deleteTeamAndRelated(in.TeamID, data); err != nil {
+		failWithError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "teamId": in.TeamID})
+}
+
+// deleteTeamAndRelated soft-deletes the team doc (listener filters deleted) and removes
+// invites, teamSync tree, and team-scoped environment docs.
+func (s *Server) deleteTeamAndRelated(teamID string, data map[string]any) error {
+	data["deleted"] = true
+	data["archived"] = true
+	data["deletedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
+	owner, _ := data["owner"].(string)
+	if err := s.writeOwnedDoc("teams/"+teamID, owner, data, false); err != nil {
+		return err
+	}
+
+	// Invites for this team.
+	var invites []Document
+	if err := s.db.Where("parent = ?", "invites").Find(&invites).Error; err != nil {
+		return err
+	}
+	for _, inv := range invites {
+		invData, err := decodeData(inv.Data)
+		if err != nil {
+			continue
+		}
+		if tid, _ := invData["teamId"].(string); tid != teamID {
+			continue
+		}
+		if err := s.deleteDocPath(inv.Path); err != nil {
+			return err
+		}
+	}
+
+	// Team-scoped environments: environments/team-{id}/...
+	ownerKey := "team-" + teamID
+	envPrefix := "environments/" + ownerKey
+	var envDocs []Document
+	if err := s.db.Where("path = ? OR path LIKE ?", envPrefix, likeEscape(envPrefix)+"/%").Find(&envDocs).Error; err != nil {
+		return err
+	}
+	for _, d := range envDocs {
+		if err := s.deleteDocPath(d.Path); err != nil {
+			return err
+		}
+	}
+
+	// RTDB teamSync/{teamId}/...
+	if err := s.db.Transaction(func(tx *gorm.DB) error {
+		return deleteSubtree(tx, "teamSync/"+teamID)
+	}); err != nil {
+		return err
+	}
+	s.nodeHub.publish(s.db, nodeEvent{Path: "teamSync/" + teamID, Owner: teamOwnerTag(teamID)})
+	return nil
+}
+
+func (s *Server) deleteDocPath(path string) error {
+	existing, err := loadDoc(s.db, path)
+	if err != nil {
+		return err
+	}
+	if existing == nil {
+		return nil
+	}
+	raw := json.RawMessage(existing.Data)
+	if err := s.db.Where("path = ?", path).Delete(&Document{}).Error; err != nil {
+		return err
+	}
+	s.hub.publish(s.db, docEvent{
+		Type:    "delete",
+		Path:    path,
+		Owner:   existing.Owner,
+		Data:    raw,
+		Version: existing.Version + 1,
+	})
+	return nil
 }
 
 func (s *Server) fnTeamsGetTeamUsers(c *gin.Context, body json.RawMessage) {

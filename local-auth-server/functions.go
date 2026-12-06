@@ -13,6 +13,8 @@ type fnHandler func(s *Server, c *gin.Context, body json.RawMessage)
 
 var fnHandlers = map[string]fnHandler{
 	"teams-createTeam":                     (*Server).fnTeamsCreateTeam,
+	"teams-deleteTeam":                     (*Server).fnTeamsDeleteTeam,
+	"teams-getTeamInfo":                    (*Server).fnTeamsGetTeamInfo,
 	"teams-getTeamUsers":                   (*Server).fnTeamsGetTeamUsers,
 	"teams-isTeamAdmin":                    (*Server).fnTeamsIsTeamAdmin,
 	"teams-getPendingTeamInvites":          (*Server).fnTeamsGetPendingTeamInvites,
