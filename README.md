@@ -270,8 +270,39 @@ From HTTP interception and API mocking, Requestly gives developers everything ne
 
 ---
 
-### Deferred / TODO before publishing
+## Local start
 
-- [ ] Brand asset paths (`https://github.com/requestly/interceptor/blob/master/app/src/assets/img/brand/...`) — verify these files exist in the new repo after the codebase migration
-- [ ] Screenshot URLs (currently `github.com/user-attachments/...`) — verify they remain accessible from the new repo context (user-attachments are organization-scoped, should be fine)
-- [ ] Decide whether to keep `discussions` link (current README has it; some teams disable Discussions to reduce triage surface)
+Run the backend and the web app in two terminals. The app talks to the backend through `VITE_LOCAL_AUTH_URL` in `app/.env` (`http://localhost:8787`).
+
+### Backend
+
+Go 1.26+. From `local-auth-server/`:
+
+```bash
+cd local-auth-server
+go run .
+```
+
+- URL: http://127.0.0.1:8787
+- Health: http://127.0.0.1:8787/healthz
+- Database: SQLite at `local-auth-server/data/auth.db` (default). Copy `config.example.yaml` to `config.yaml` for Postgres. See [local-auth-server/README.md](./local-auth-server/README.md).
+
+### Frontend
+
+Node >= 22 and npm >= 8. First time, install dependencies:
+
+```bash
+sh install.sh local
+```
+
+Then start the web app:
+
+```bash
+cd app
+npm start
+```
+
+- URL: http://localhost:41237
+- `npm start` watches `shared/` and runs Vite. Start the backend first so login and local data APIs are available.
+
+More detail: [getting-started.md](./getting-started.md), [app/README.md](./app/README.md). Extension local build: [browser-extension/mv3/README.md](./browser-extension/mv3/README.md).
