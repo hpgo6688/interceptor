@@ -331,10 +331,6 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
   );
 
   const renderEditResponseBodyButton = useCallback(() => {
-    if (isRequestlyView) {
-      return null;
-    }
-
     if (isContentBodyEditable(networkEvent._resourceType)) {
       return (
         <Button
@@ -356,7 +352,7 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
         </Button>
       </Tooltip>
     );
-  }, [isRequestlyView, networkEvent, editResponseBody]);
+  }, [networkEvent, editResponseBody]);
 
   return (
     <div className="response-tab-content">
