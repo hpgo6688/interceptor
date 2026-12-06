@@ -146,7 +146,27 @@ export function updateCachedResponseBody(ruleId: string, requestURL: string, req
       continue;
     }
     events[i] = { ...event, responseBody };
-    break;
+    return;
+  }
+}
+
+/** Remember a Response rule created/saved from DevTools so the Requestly Response tab stays linked. */
+export function rememberResponseRuleForRequest(
+  networkEvent: RQNetworkEvent,
+  rule: { id: string; name?: string; ruleType?: string },
+  responseBody: string
+): void {
+  events.push({
+    requestURL: networkEvent.request?.url || "",
+    requestType: "fetch",
+    requestMethod: networkEvent.request?.method || "GET",
+    timestamp: Date.now(),
+    rule: rule as ExecutionEvent["rule"],
+    modification: "",
+    responseBody,
+  });
+  if (events.length > MAX_EVENTS) {
+    events.splice(0, events.length - MAX_EVENTS);
   }
 }
 

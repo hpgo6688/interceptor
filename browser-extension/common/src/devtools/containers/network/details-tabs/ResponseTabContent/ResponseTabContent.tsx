@@ -15,6 +15,7 @@ import useLocalStorageState from "../../../../hooks/useLocalStorageState";
 import {
   findRequestlyResponse,
   formatResponseBody,
+  rememberResponseRuleForRequest,
   subscribeExecutionEvents,
   updateCachedResponseBody,
 } from "../../../../executionLog";
@@ -78,25 +79,44 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
   }, [networkEvent]);
 
   useEffect(() => {
-    const applyMatch = (match: ReturnType<typeof findRequestlyResponse>, preserveDirtyDraft: boolean) => {
+    const applyMatch = (
+      match: ReturnType<typeof findRequestlyResponse>,
+      preserveDirtyDraft: boolean,
+      networkBodyFallback = ""
+    ) => {
       setRequestlyMatch(match);
       if (preserveDirtyDraft && isDirtyRef.current) {
         return;
       }
-      const nextDraft = match ? formatResponseBody(match.body) : "";
+      const nextDraft = match
+        ? formatResponseBody(match.body)
+        : networkBodyFallback
+        ? formatResponseBody(networkBodyFallback)
+        : "";
       setRequestlyDraft(nextDraft);
       setSavedDraft(nextDraft);
       setSaveStatus("idle");
       setSaveError("");
     };
 
-    applyMatch(findRequestlyResponse(networkEvent), false);
+    applyMatch(findRequestlyResponse(networkEvent), false, response);
 
     const unsubscribe = subscribeExecutionEvents(() => {
-      applyMatch(findRequestlyResponse(networkEvent), true);
+      applyMatch(findRequestlyResponse(networkEvent), true, response);
     });
     return unsubscribe;
+    // Seed from network body when it arrives, but don't wipe in-progress edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [networkEvent]);
+
+  useEffect(() => {
+    if (requestlyMatch || isDirtyRef.current || !response) {
+      return;
+    }
+    const nextDraft = formatResponseBody(response);
+    setRequestlyDraft(nextDraft);
+    setSavedDraft(nextDraft);
+  }, [response, requestlyMatch]);
 
   const displayedResponse = isRequestlyView ? requestlyDraft : response;
 
@@ -116,33 +136,47 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
     if (!isRequestlyView) {
       return;
     }
-    if (!requestlyMatch?.ruleId) {
-      setSaveStatus("error");
-      setSaveError("No matched Response rule to save");
-      return;
-    }
     if (saveStatus === "saving") {
       return;
     }
 
+    const bodyToSave = requestlyDraft || response || "";
     setSaveStatus("saving");
     setSaveError("");
     try {
-      await saveRequestlyResponseRule(requestlyMatch.ruleId, requestlyDraft);
-      updateCachedResponseBody(
-        requestlyMatch.ruleId,
-        networkEvent.request.url,
-        networkEvent.request.method,
-        requestlyDraft
-      );
-      setSavedDraft(requestlyDraft);
-      setRequestlyMatch((prev) => (prev ? { ...prev, body: requestlyDraft } : prev));
+      const savedRule = await saveRequestlyResponseRule({
+        ruleId: requestlyMatch?.ruleId,
+        responseBody: bodyToSave,
+        requestUrl: networkEvent.request.url,
+        statusCode: networkEvent.response?.status,
+        graphQLOperationName: networkEvent.metadata?.graphQLDetails?.operationName,
+      });
+
+      if (requestlyMatch?.ruleId === savedRule.id) {
+        updateCachedResponseBody(
+          savedRule.id,
+          networkEvent.request.url,
+          networkEvent.request.method,
+          bodyToSave
+        );
+      } else {
+        rememberResponseRuleForRequest(networkEvent, savedRule, bodyToSave);
+      }
+
+      const formattedBody = formatResponseBody(bodyToSave);
+      setRequestlyDraft(formattedBody);
+      setSavedDraft(formattedBody);
+      setRequestlyMatch({
+        ruleId: savedRule.id,
+        ruleName: savedRule.name || "",
+        body: bodyToSave,
+      });
       setSaveStatus("saved");
     } catch (e) {
       setSaveStatus("error");
       setSaveError(e instanceof Error ? e.message : "Failed to save rule");
     }
-  }, [isRequestlyView, requestlyMatch, requestlyDraft, networkEvent, saveStatus]);
+  }, [isRequestlyView, requestlyMatch, requestlyDraft, response, networkEvent, saveStatus]);
 
   useEffect(() => {
     if (saveStatus !== "saved") {

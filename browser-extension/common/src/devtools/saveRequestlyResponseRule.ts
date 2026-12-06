@@ -1,10 +1,13 @@
 import { EXTENSION_MESSAGES } from "../constants";
 import { getRule } from "../rulesStore";
 import { saveRecord } from "../storage";
-import { Rule } from "../types";
-import { updateLastUpdatedTS } from "../utils";
+import { ObjectType, Rule, RuleType, SourceKey, SourceOperator, Status } from "../types";
+import { generateUUID, updateLastUpdatedTS } from "../utils";
+import { generateRuleName, getBaseUrl } from "./utils";
 
 type ResponsePair = {
+  id?: string;
+  source?: Record<string, unknown>;
   response?: {
     type?: string;
     value?: string;
@@ -13,12 +16,77 @@ type ResponsePair = {
   [key: string]: unknown;
 };
 
-/**
- * Persist an edited response body onto the matched Response rule.
- * Writes to extension storage (source of truth for interception) and notifies the web app
- * so it can refresh / sync when cloud sync is enabled.
- */
-export const saveRequestlyResponseRule = async (ruleId: string, responseBody: string): Promise<Rule> => {
+export interface SaveRequestlyResponseInput {
+  ruleId?: string;
+  responseBody: string;
+  requestUrl: string;
+  statusCode?: number | string;
+  graphQLOperationName?: string;
+}
+
+const persistRule = async (rule: Rule): Promise<Rule> => {
+  await saveRecord(rule.id, rule);
+  await updateLastUpdatedTS();
+  chrome.runtime.sendMessage({
+    action: EXTENSION_MESSAGES.NOTIFY_RECORD_UPDATED_IN_POPUP,
+    payload: rule,
+  });
+  return rule;
+};
+
+const createResponseRule = async (input: SaveRequestlyResponseInput): Promise<Rule> => {
+  const baseUrl = getBaseUrl(input.requestUrl);
+  const pairId = generateUUID();
+  const ruleId = `Response_${generateUUID().replace(/-/g, "").slice(0, 8)}`;
+  const isGraphQL = !!input.graphQLOperationName;
+  const statusCode =
+    input.statusCode === undefined || input.statusCode === null || input.statusCode === 0
+      ? ""
+      : String(input.statusCode);
+
+  const pair: ResponsePair = {
+    id: pairId,
+    source: {
+      key: SourceKey.URL,
+      operator: SourceOperator.CONTAINS,
+      value: baseUrl,
+      filters: isGraphQL
+        ? [
+            {
+              requestPayload: {
+                key: "operationName",
+                value: input.graphQLOperationName,
+              },
+            },
+          ]
+        : [],
+    },
+    response: {
+      type: "static",
+      value: input.responseBody,
+      resourceType: isGraphQL ? "graphqlApi" : "restApi",
+      statusCode,
+    },
+  };
+
+  const now = Date.now();
+  const rule: Rule = {
+    id: ruleId,
+    name: generateRuleName("Modify Response Body"),
+    description: `Modify Response Body of ${baseUrl}`,
+    objectType: ObjectType.RULE,
+    ruleType: RuleType.RESPONSE,
+    status: Status.ACTIVE,
+    groupId: "",
+    creationDate: now,
+    modificationDate: now,
+    pairs: [pair as unknown as Rule["pairs"][number]],
+  };
+
+  return persistRule(rule);
+};
+
+const updateResponseRule = async (ruleId: string, responseBody: string): Promise<Rule> => {
   const rule = await getRule(ruleId);
   if (!rule?.id) {
     throw new Error("Rule not found");
@@ -43,19 +111,25 @@ export const saveRequestlyResponseRule = async (ruleId: string, responseBody: st
     } as unknown as typeof pair;
   });
 
-  const updatedRule: Rule = {
+  return persistRule({
     ...rule,
     pairs,
     modificationDate: Date.now(),
-  };
-
-  await saveRecord(updatedRule.id, updatedRule);
-  await updateLastUpdatedTS();
-
-  chrome.runtime.sendMessage({
-    action: EXTENSION_MESSAGES.NOTIFY_RECORD_UPDATED_IN_POPUP,
-    payload: updatedRule,
   });
+};
 
-  return updatedRule;
+/**
+ * Persist an edited response body onto a Response rule.
+ * Updates the matched rule when ruleId is present; otherwise creates an Active Response rule.
+ */
+export const saveRequestlyResponseRule = async (input: SaveRequestlyResponseInput): Promise<Rule> => {
+  if (input.ruleId) {
+    try {
+      return await updateResponseRule(input.ruleId, input.responseBody);
+    } catch (e) {
+      // Fall through and create if the previous match disappeared from storage.
+    }
+  }
+
+  return createResponseRule(input);
 };
