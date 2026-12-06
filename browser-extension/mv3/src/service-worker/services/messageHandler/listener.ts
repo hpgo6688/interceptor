@@ -237,7 +237,8 @@ export const initMessageHandler = () => {
 
       case EXTENSION_MESSAGES.RULE_EXECUTED:
         const requestDetails = { ...message.requestDetails, tabId: message.requestDetails?.tabId || sender.tab?.id };
-        ruleExecutionHandler.onRuleExecuted(message.rule, requestDetails);
+        const responseBody = typeof message.responseBody === "string" ? message.responseBody : undefined;
+        ruleExecutionHandler.onRuleExecuted(message.rule, requestDetails, undefined, responseBody);
         break;
 
       case EXTENSION_MESSAGES.IS_EXTENSION_BLOCKED_ON_TAB: {

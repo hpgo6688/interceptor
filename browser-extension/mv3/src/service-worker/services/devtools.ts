@@ -30,13 +30,18 @@ export const initDevtoolsListener = () => {
   });
 };
 
-export const sendLogToDevtools = (rule: Rule, requestDetails: chrome.webRequest.WebRequestDetails) => {
+export const sendLogToDevtools = (
+  rule: Rule,
+  requestDetails: chrome.webRequest.WebRequestDetails,
+  responseBody?: string
+) => {
   sendMessageToDevtools(requestDetails.tabId, {
     rule,
     timestamp: requestDetails.timeStamp || Date.now(),
     requestURL: requestDetails.url,
     requestType: requestDetails.type,
     requestMethod: requestDetails.method,
+    responseBody,
   });
 };
 

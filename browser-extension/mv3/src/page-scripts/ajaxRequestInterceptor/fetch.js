@@ -13,6 +13,7 @@ import {
   notifyOnBeforeRequest,
   notifyRequestRuleApplied,
   notifyResponseRuleApplied,
+  serializeCustomResponse,
   shouldServeResponseWithoutRequest,
 } from "./utils";
 
@@ -208,6 +209,7 @@ export const initFetchInterceptor = (debug) => {
       notifyResponseRuleApplied({
         ruleDetails: responseRule,
         requestDetails,
+        responseBody: serializeCustomResponse(customResponse),
       });
 
       // For network failures, fetchedResponse is undefined but we still return customResponse with status=200

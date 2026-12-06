@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RQNetworkEvent, RuleEditorUrlFragment } from "../../../../types";
 import { createRule, generateRuleName, getBaseUrl, isContentBodyEditable } from "../../../../utils";
-import { Button, Collapse, Tooltip } from "antd";
+import { Button, Collapse, Segmented, Space, Tooltip } from "antd";
 import { SourceKey, SourceOperator } from "../../../../../types";
-import { EditOutlined } from "@ant-design/icons";
+import { CopyOutlined, EditOutlined } from "@ant-design/icons";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { javascript } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
@@ -11,11 +11,23 @@ import { html } from "@codemirror/lang-html";
 import { css } from "@codemirror/lang-css";
 import { markdown } from "@codemirror/lang-markdown";
 import { vscodeDark } from "@uiw/codemirror-theme-vscode";
+import useLocalStorageState from "../../../../hooks/useLocalStorageState";
+import {
+  findRequestlyResponse,
+  formatResponseBody,
+  subscribeExecutionEvents,
+  updateCachedResponseBody,
+} from "../../../../executionLog";
+import { saveRequestlyResponseRule } from "../../../../saveRequestlyResponseRule";
 import "./responseTabContent.scss";
 
 interface Props {
   networkEvent: RQNetworkEvent;
 }
+
+const RESPONSE_VIEW_STORAGE_KEY = "networkResponseView";
+const RESPONSE_VIEW_NETWORK = "network";
+const RESPONSE_VIEW_REQUESTLY = "requestly";
 
 const mimeTypeToLangugageMap: { [mimeType: string]: any } = {
   "application/json": json(),
@@ -35,7 +47,18 @@ const commonExtensions = [EditorView.lineWrapping];
 
 const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
   const [response, setResponse] = useState("");
+  const [requestlyMatch, setRequestlyMatch] = useState<ReturnType<typeof findRequestlyResponse>>(null);
+  const [requestlyDraft, setRequestlyDraft] = useState("");
+  const [savedDraft, setSavedDraft] = useState("");
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveError, setSaveError] = useState("");
   const [editorExtensions, setEditorExtensions] = useState([...commonExtensions, markdown()]);
+  const [storedView, setStoredView] = useLocalStorageState(RESPONSE_VIEW_STORAGE_KEY, RESPONSE_VIEW_NETWORK);
+  const responseView = storedView === RESPONSE_VIEW_REQUESTLY ? RESPONSE_VIEW_REQUESTLY : RESPONSE_VIEW_NETWORK;
+  const isRequestlyView = responseView === RESPONSE_VIEW_REQUESTLY;
+  const isDirty = isRequestlyView && requestlyDraft !== savedDraft;
+  const isDirtyRef = useRef(isDirty);
+  isDirtyRef.current = isDirty;
 
   useEffect(() => {
     networkEvent.getContent((content) => {
@@ -53,6 +76,90 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
       setEditorExtensions([...commonExtensions, language]);
     });
   }, [networkEvent]);
+
+  useEffect(() => {
+    const applyMatch = (match: ReturnType<typeof findRequestlyResponse>, preserveDirtyDraft: boolean) => {
+      setRequestlyMatch(match);
+      if (preserveDirtyDraft && isDirtyRef.current) {
+        return;
+      }
+      const nextDraft = match ? formatResponseBody(match.body) : "";
+      setRequestlyDraft(nextDraft);
+      setSavedDraft(nextDraft);
+      setSaveStatus("idle");
+      setSaveError("");
+    };
+
+    applyMatch(findRequestlyResponse(networkEvent), false);
+
+    const unsubscribe = subscribeExecutionEvents(() => {
+      applyMatch(findRequestlyResponse(networkEvent), true);
+    });
+    return unsubscribe;
+  }, [networkEvent]);
+
+  const displayedResponse = isRequestlyView ? requestlyDraft : response;
+
+  const displayedExtensions = useMemo(() => {
+    if (!isRequestlyView) {
+      return editorExtensions;
+    }
+    try {
+      JSON.parse(requestlyDraft || "{}");
+      return [...commonExtensions, json()];
+    } catch (e) {
+      return editorExtensions;
+    }
+  }, [isRequestlyView, requestlyDraft, editorExtensions]);
+
+  const saveRequestlyResponse = useCallback(async (): Promise<void> => {
+    if (!isRequestlyView) {
+      return;
+    }
+    if (!requestlyMatch?.ruleId) {
+      setSaveStatus("error");
+      setSaveError("No matched Response rule to save");
+      return;
+    }
+    if (saveStatus === "saving") {
+      return;
+    }
+
+    setSaveStatus("saving");
+    setSaveError("");
+    try {
+      await saveRequestlyResponseRule(requestlyMatch.ruleId, requestlyDraft);
+      updateCachedResponseBody(
+        requestlyMatch.ruleId,
+        networkEvent.request.url,
+        networkEvent.request.method,
+        requestlyDraft
+      );
+      setSavedDraft(requestlyDraft);
+      setRequestlyMatch((prev) => (prev ? { ...prev, body: requestlyDraft } : prev));
+      setSaveStatus("saved");
+    } catch (e) {
+      setSaveStatus("error");
+      setSaveError(e instanceof Error ? e.message : "Failed to save rule");
+    }
+  }, [isRequestlyView, requestlyMatch, requestlyDraft, networkEvent, saveStatus]);
+
+  useEffect(() => {
+    if (!isRequestlyView) {
+      return undefined;
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        event.stopPropagation();
+        void saveRequestlyResponse();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [isRequestlyView, saveRequestlyResponse]);
 
   const editResponseBody = useCallback(() => {
     createRule(
@@ -96,7 +203,26 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
     );
   }, [networkEvent, response]);
 
+  const copyRuleName = useCallback(
+    async (event?: React.MouseEvent) => {
+      event?.stopPropagation();
+      if (!requestlyMatch?.ruleName) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(requestlyMatch.ruleName);
+      } catch (e) {
+        // ignore clipboard failures in DevTools
+      }
+    },
+    [requestlyMatch]
+  );
+
   const renderEditResponseBodyButton = useCallback(() => {
+    if (isRequestlyView) {
+      return null;
+    }
+
     if (isContentBodyEditable(networkEvent._resourceType)) {
       return (
         <Button
@@ -118,7 +244,7 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
         </Button>
       </Tooltip>
     );
-  }, [networkEvent, response]);
+  }, [isRequestlyView, networkEvent, editResponseBody]);
 
   return (
     <div className="response-tab-content">
@@ -127,7 +253,33 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
           collapsible="icon"
           key="response-body"
           showArrow={false}
-          header={"Response Body"}
+          header={
+            <Space size={8} className="response-body-header" onClick={(e) => e.stopPropagation()}>
+              <Segmented
+                size="small"
+                className="response-body-view-switch"
+                value={responseView}
+                onChange={(value) => setStoredView(String(value))}
+                options={[
+                  { label: "Response Body", value: RESPONSE_VIEW_NETWORK },
+                  { label: "Requestly Response", value: RESPONSE_VIEW_REQUESTLY },
+                ]}
+              />
+              {isRequestlyView && requestlyMatch?.ruleName ? (
+                <Tooltip title={requestlyMatch.ruleName}>
+                  <CopyOutlined className="requestly-response-copy-rule" onClick={copyRuleName} />
+                </Tooltip>
+              ) : null}
+              {isRequestlyView && saveStatus === "saved" && !isDirty ? (
+                <span className="requestly-response-save-status">Saved</span>
+              ) : null}
+              {isRequestlyView && saveStatus === "error" ? (
+                <span className="requestly-response-save-status is-error" title={saveError}>
+                  {saveError || "Save failed"}
+                </span>
+              ) : null}
+            </Space>
+          }
           extra={renderEditResponseBodyButton()}
         ></Collapse.Panel>
       </Collapse>
@@ -137,10 +289,20 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
           syntaxHighlighting: true,
         }}
         theme={vscodeDark}
-        value={response}
+        value={displayedResponse}
         height="95%"
-        extensions={editorExtensions}
-        readOnly
+        extensions={displayedExtensions}
+        readOnly={!isRequestlyView}
+        onChange={(value) => {
+          if (!isRequestlyView) {
+            return;
+          }
+          setRequestlyDraft(value);
+          if (saveStatus === "saved" || saveStatus === "error") {
+            setSaveStatus("idle");
+            setSaveError("");
+          }
+        }}
       />
     </div>
   );

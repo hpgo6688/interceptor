@@ -77,6 +77,8 @@ export interface ExecutionEvent {
   timestamp: number;
   rule: Rule;
   modification: string;
+  /** Body returned by a matched Response rule, when the interceptor captured it. */
+  responseBody?: string;
   _resourceType?: NetworkResourceType;
 }
 

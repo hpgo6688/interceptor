@@ -305,4 +305,40 @@ npm start
 - URL: http://localhost:41237
 - `npm start` watches `shared/` and runs Vite. Start the backend first so login and local data APIs are available.
 
-More detail: [getting-started.md](./getting-started.md), [app/README.md](./app/README.md). Extension local build: [browser-extension/mv3/README.md](./browser-extension/mv3/README.md).
+### Browser extension
+
+Chrome Reload alone does not pick up source edits. Rebuild `common` + `mv3` into `dist`, then reload the unpacked extension. For local env config first:
+
+```bash
+cd browser-extension/mv3
+BROWSER=chrome ENV=local npm run config
+```
+
+Watch (recommended while editing DevTools / interceptor code):
+
+```bash
+# terminal A — shared UI / DevTools panel (also copies into mv3/dist after each rebuild)
+cd browser-extension/common
+npm run watch
+
+# terminal B — MV3 service worker, content scripts, page scripts
+cd browser-extension/mv3
+npm run watch
+```
+
+`common` watch alone does **not** rebuild MV3 page scripts / service worker. `mv3` watch alone does **not** rebuild DevTools until `common` finishes a build (or you run `npm run build` in `mv3`).
+
+One-shot build (builds `common`, then `mv3`):
+
+```bash
+cd browser-extension/mv3
+npm run build
+```
+
+Load / refresh in Chrome:
+
+1. Open `chrome://extensions`, enable Developer mode, **Load unpacked** → select `browser-extension/mv3/dist`
+2. After each rebuild, click **Reload** on the extension
+3. Close and reopen DevTools if Network / Response panel changes do not appear
+
+More detail: [getting-started.md](./getting-started.md), [app/README.md](./app/README.md), [browser-extension/mv3/README.md](./browser-extension/mv3/README.md).

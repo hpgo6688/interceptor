@@ -9,8 +9,43 @@
       font-size: var(--font-size-normal);
       font-weight: bold;
       line-height: 20px;
-      height: 20px;
+      height: auto;
     }
+  }
+
+  .response-body-header {
+    display: flex;
+    align-items: center;
+    height: auto;
+  }
+
+  .response-body-view-switch.ant-segmented {
+    font-weight: 500;
+    font-size: var(--font-size-normal);
+  }
+
+  .requestly-response-copy-rule {
+    font-size: var(--font-size-normal);
+    color: var(--color-secondary);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-primary);
+    }
+  }
+
+  .requestly-response-save-status {
+    font-size: var(--font-size-small);
+    font-weight: 400;
+    color: var(--color-secondary);
+  }
+
+  .requestly-response-save-status.is-error {
+    color: var(--color-error);
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   height: 100%;

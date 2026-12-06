@@ -8,6 +8,7 @@ import executionTableColumns, { EXECUTION_TABLE_COLUMN_IDS } from "./columns";
 import executionDetailsTabs from "./details-tabs";
 import { getResourceType } from "./utils";
 import { getCurrentColorScheme, matchResourceTypeFilter } from "../../utils";
+import { subscribeExecutionEvents } from "../../executionLog";
 import "./executionsContainer.scss";
 
 const ExecutionsContainer: React.FC = () => {
@@ -31,14 +32,7 @@ const ExecutionsContainer: React.FC = () => {
   }, [settings]);
 
   useEffect(() => {
-    const bgPortConnection = chrome.runtime.connect({ name: "rq_devtools" });
-
-    // Send a heartbeat message to the background script every 15 seconds to keep the connection alive
-    setInterval(() => {
-      bgPortConnection.postMessage("heartbeat");
-    }, 15000);
-
-    bgPortConnection.onMessage.addListener((executionEvent: ExecutionEvent) => {
+    const unsubscribe = subscribeExecutionEvents((executionEvent: ExecutionEvent) => {
       setExecutionEvents((executionEvents) => [
         ...executionEvents,
         {
@@ -46,7 +40,7 @@ const ExecutionsContainer: React.FC = () => {
           _resourceType: getResourceType(executionEvent.requestType),
         },
       ]);
-    });
+    }, true);
 
     chrome.devtools.network.onNavigated.addListener(() => {
       if (!preserveLogRef.current) {
@@ -54,10 +48,7 @@ const ExecutionsContainer: React.FC = () => {
       }
     });
 
-    bgPortConnection.postMessage({
-      action: "registerDevTool",
-      tabId: chrome.devtools.inspectedWindow.tabId,
-    });
+    return unsubscribe;
   }, [clearEvents]);
 
   const filterExecutions = useCallback(

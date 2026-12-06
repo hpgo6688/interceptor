@@ -28,6 +28,7 @@ export const initPageScriptMessageListener = () => {
           action: EXTENSION_MESSAGES.RULE_EXECUTED,
           rule: event.data.rule,
           requestDetails: event.data.requestDetails,
+          responseBody: event.data.responseBody,
         });
         break;
       case EXTENSION_MESSAGES.ON_BEFORE_AJAX_REQUEST:

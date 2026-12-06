@@ -56,7 +56,8 @@ class RuleExecutionHandler {
   onRuleExecuted = (
     rule: Rule,
     requestDetails: chrome.webRequest.WebRequestDetails,
-    isMainOrPrerenderedFrame?: boolean
+    isMainOrPrerenderedFrame?: boolean,
+    responseBody?: string
   ) => {
     const tabDataScope = isMainOrPrerenderedFrame ? DataScope.TAB : DataScope.PAGE;
 
@@ -67,7 +68,7 @@ class RuleExecutionHandler {
       rule,
     });
 
-    sendLogToDevtools(rule, requestDetails);
+    sendLogToDevtools(rule, requestDetails, responseBody);
 
     const rulesExecutionLogs: RulesExecutionLog[] =
       tabService.getDataForScope(tabDataScope, requestDetails.tabId, TAB_SERVICE_DATA.RULES_EXECUTION_LOGS, []) || [];

@@ -13,6 +13,7 @@ import {
   notifyOnBeforeRequest,
   notifyRequestRuleApplied,
   notifyResponseRuleApplied,
+  serializeCustomResponse,
   shouldServeResponseWithoutRequest,
 } from "./utils";
 
@@ -211,6 +212,7 @@ export const initXhrInterceptor = (debug) => {
         notifyResponseRuleApplied({
           ruleDetails: this.responseRule,
           requestDetails,
+          responseBody: serializeCustomResponse(customResponse),
         });
       } else {
         updateActualXHRReadyState(this.readyState);

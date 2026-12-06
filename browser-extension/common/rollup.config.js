@@ -83,6 +83,11 @@ export default [
           },
         ],
       }),
+      // Keep unpacked MV3 extension in sync while `common` watch rebuilds DevTools.
+      copy({
+        targets: [{ src: `${OUTPUT_DIR}/devtools`, dest: "../mv3/dist" }],
+        hook: "writeBundle",
+      }),
       nodeResolve(),
       replace({
         preventAssignment: true,

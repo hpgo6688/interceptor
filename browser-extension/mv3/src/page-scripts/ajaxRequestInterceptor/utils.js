@@ -135,6 +135,23 @@ export const isJSON = (data) => {
   return parsedJson !== data; // if data is not a JSON, jsonifyValidJSONString() returns same value
 };
 
+export const serializeCustomResponse = (customResponse) => {
+  if (typeof customResponse === "string") {
+    return customResponse;
+  }
+  if (customResponse == null) {
+    return "";
+  }
+  if (typeof customResponse === "object") {
+    try {
+      return JSON.stringify(customResponse);
+    } catch (e) {
+      return String(customResponse);
+    }
+  }
+  return String(customResponse);
+};
+
 export const notifyResponseRuleApplied = (message) => {
   window.top.postMessage(
     {
@@ -142,6 +159,7 @@ export const notifyResponseRuleApplied = (message) => {
       action: "response_rule_applied",
       rule: message.ruleDetails,
       requestDetails: message["requestDetails"],
+      responseBody: message.responseBody,
     },
     window.location.href
   );
