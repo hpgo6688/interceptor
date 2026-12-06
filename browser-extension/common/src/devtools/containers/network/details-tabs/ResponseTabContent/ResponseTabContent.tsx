@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RQNetworkEvent, RuleEditorUrlFragment } from "../../../../types";
-import { createRule, generateRuleName, getBaseUrl, isContentBodyEditable } from "../../../../utils";
+import {
+  createRule,
+  generateRuleName,
+  getBaseUrl,
+  getHostFromUrl,
+  getPageOrigin,
+  isContentBodyEditable,
+} from "../../../../utils";
 import { Button, Collapse, Segmented, Space, Tooltip } from "antd";
 import { SourceKey, SourceOperator } from "../../../../../types";
 import { CopyOutlined, EditOutlined } from "@ant-design/icons";
@@ -22,6 +29,8 @@ import {
 import { saveRequestlyResponseRule } from "../../../../saveRequestlyResponseRule";
 import {
   GROUP_BY_DOMAIN_STORAGE_KEY,
+  GROUP_DOMAIN_SOURCE_STORAGE_KEY,
+  GroupDomainSource,
   READABLE_RULE_TITLE_STORAGE_KEY,
 } from "../../../../networkSettingsKeys";
 import "./responseTabContent.scss";
@@ -34,13 +43,32 @@ const RESPONSE_VIEW_STORAGE_KEY = "networkResponseView";
 const RESPONSE_VIEW_NETWORK = "network";
 const RESPONSE_VIEW_REQUESTLY = "requestly";
 
-const getDevtoolsSettingFlag = (key: string): boolean => {
+const getDevtoolsStore = (): Record<string, string> => {
   try {
-    const store = JSON.parse(window.localStorage.getItem("rq-devtools") || "{}");
-    return store[key] === "true";
+    return JSON.parse(window.localStorage.getItem("rq-devtools") || "{}");
   } catch (e) {
-    return false;
+    return {};
   }
+};
+
+const getDevtoolsSettingFlag = (key: string): boolean => getDevtoolsStore()[key] === "true";
+
+const getGroupDomainSource = (): GroupDomainSource =>
+  getDevtoolsStore()[GROUP_DOMAIN_SOURCE_STORAGE_KEY] === "site" ? "site" : "api";
+
+const resolveGroupDomainName = async (requestUrl: string): Promise<string | undefined> => {
+  if (!getDevtoolsSettingFlag(GROUP_BY_DOMAIN_STORAGE_KEY)) {
+    return undefined;
+  }
+  if (getGroupDomainSource() === "site") {
+    try {
+      const pageOrigin = await getPageOrigin();
+      return getHostFromUrl(pageOrigin);
+    } catch (e) {
+      return getHostFromUrl(requestUrl);
+    }
+  }
+  return getHostFromUrl(requestUrl);
 };
 
 const mimeTypeToLangugageMap: { [mimeType: string]: any } = {
@@ -157,6 +185,7 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
     setSaveStatus("saving");
     setSaveError("");
     try {
+      const groupByDomain = getDevtoolsSettingFlag(GROUP_BY_DOMAIN_STORAGE_KEY);
       const savedRule = await saveRequestlyResponseRule({
         ruleId: requestlyMatch?.ruleId,
         responseBody: bodyToSave,
@@ -164,7 +193,8 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
         requestMethod: networkEvent.request.method,
         statusCode: networkEvent.response?.status,
         graphQLOperationName: networkEvent.metadata?.graphQLDetails?.operationName,
-        groupByDomain: getDevtoolsSettingFlag(GROUP_BY_DOMAIN_STORAGE_KEY),
+        groupByDomain,
+        groupDomainName: groupByDomain ? await resolveGroupDomainName(networkEvent.request.url) : undefined,
         readableRuleTitle: getDevtoolsSettingFlag(READABLE_RULE_TITLE_STORAGE_KEY),
       });
 

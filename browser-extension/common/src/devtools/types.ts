@@ -66,10 +66,14 @@ export interface ExecutionFilters extends ResourceFilters {
   ruleName?: string;
 }
 
+export type GroupDomainSource = "api" | "site";
+
 export interface NetworkSettings {
   preserveLog: boolean;
   /** When saving Requestly Response rules, place them under a Rule Group named after the host. */
   groupByDomain?: boolean;
+  /** Which host to use as the Rule Group name when groupByDomain is on. */
+  groupDomainSource?: GroupDomainSource;
   /** When saving Requestly Response rules, use path/operation as rule.name (id unchanged). */
   readableRuleTitle?: boolean;
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { NetworkEvent, ResourceFilters, NetworkSettings, RQNetworkEvent } from "../../types";
+import { GroupDomainSource, NetworkEvent, ResourceFilters, NetworkSettings, RQNetworkEvent } from "../../types";
 import { PrimaryToolbar, FiltersToolbar } from "./toolbars";
 import EmptyContainerPlaceholder from "../../components/EmptyContainerPlaceholder/EmptyContainerPlaceholder";
 import { ResourceTypeFilterValue } from "../../components/ResourceTypeFilter";
@@ -8,29 +8,50 @@ import networkEventTableColumns, { NETWORK_TABLE_COLUMN_IDS } from "./columns";
 import networkEventDetailsTabs from "./details-tabs";
 import { enrichNetworkEvent, getCurrentColorScheme, matchResourceTypeFilter } from "../../utils";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
-import { GROUP_BY_DOMAIN_STORAGE_KEY, READABLE_RULE_TITLE_STORAGE_KEY } from "../../networkSettingsKeys";
+import {
+  GROUP_BY_DOMAIN_STORAGE_KEY,
+  GROUP_DOMAIN_SOURCE_STORAGE_KEY,
+  READABLE_RULE_TITLE_STORAGE_KEY,
+  RESOURCE_TYPE_FILTER_STORAGE_KEY,
+} from "../../networkSettingsKeys";
 import "./networkContainer.scss";
 import { getGraphQLDetails } from "./networkLogUtils";
 
+const isResourceTypeFilterValue = (value: string): value is ResourceTypeFilterValue =>
+  Object.values(ResourceTypeFilterValue).includes(value as ResourceTypeFilterValue);
+
 const NetworkContainer: React.FC = () => {
   const [networkEvents, setNetworkEvents] = useState<RQNetworkEvent[]>([]);
+  const [resourceTypeFilterStored, setResourceTypeFilterStored] = useLocalStorageState(
+    RESOURCE_TYPE_FILTER_STORAGE_KEY,
+    ResourceTypeFilterValue.ALL
+  );
+  const resourceTypeFilter = isResourceTypeFilterValue(String(resourceTypeFilterStored))
+    ? (resourceTypeFilterStored as ResourceTypeFilterValue)
+    : ResourceTypeFilterValue.ALL;
   const [filters, setFilters] = useState<ResourceFilters>({
     url: "",
-    resourceType: ResourceTypeFilterValue.ALL,
+    resourceType: resourceTypeFilter,
   });
   const [groupByDomainStored, setGroupByDomainStored] = useLocalStorageState(
     GROUP_BY_DOMAIN_STORAGE_KEY,
     "false"
+  );
+  const [groupDomainSourceStored, setGroupDomainSourceStored] = useLocalStorageState(
+    GROUP_DOMAIN_SOURCE_STORAGE_KEY,
+    "api"
   );
   const [readableRuleTitleStored, setReadableRuleTitleStored] = useLocalStorageState(
     READABLE_RULE_TITLE_STORAGE_KEY,
     "false"
   );
   const groupByDomain = groupByDomainStored === "true";
+  const groupDomainSource: GroupDomainSource = groupDomainSourceStored === "site" ? "site" : "api";
   const readableRuleTitle = readableRuleTitleStored === "true";
   const [settings, setSettings] = useState<NetworkSettings>({
     preserveLog: false,
     groupByDomain,
+    groupDomainSource,
     readableRuleTitle,
   });
   const preserveLogRef = useRef(false);
@@ -65,16 +86,26 @@ const NetworkContainer: React.FC = () => {
   }, [settings.preserveLog]);
 
   useEffect(() => {
-    setSettings((prev) => ({ ...prev, groupByDomain, readableRuleTitle }));
-  }, [groupByDomain, readableRuleTitle]);
+    setSettings((prev) => ({ ...prev, groupByDomain, groupDomainSource, readableRuleTitle }));
+  }, [groupByDomain, groupDomainSource, readableRuleTitle]);
 
   const onSettingsChange = useCallback(
     (nextSettings: NetworkSettings) => {
       setSettings(nextSettings);
       setGroupByDomainStored(nextSettings.groupByDomain ? "true" : "false");
+      setGroupDomainSourceStored(nextSettings.groupDomainSource === "site" ? "site" : "api");
       setReadableRuleTitleStored(nextSettings.readableRuleTitle ? "true" : "false");
     },
-    [setGroupByDomainStored, setReadableRuleTitleStored]
+    [setGroupByDomainStored, setGroupDomainSourceStored, setReadableRuleTitleStored]
+  );
+
+  const onFiltersChange = useCallback(
+    (nextFilters: ResourceFilters) => {
+      setFilters(nextFilters);
+      const nextResourceType = nextFilters.resourceType || ResourceTypeFilterValue.ALL;
+      setResourceTypeFilterStored(nextResourceType);
+    },
+    [setResourceTypeFilterStored]
   );
 
   const filterNetworkEvents = useCallback(
@@ -107,7 +138,7 @@ const NetworkContainer: React.FC = () => {
       <PrimaryToolbar clearEvents={clearEvents} settings={settings} onSettingsChange={onSettingsChange} />
       {networkEvents.length > 0 ? (
         <>
-          <FiltersToolbar filters={filters} onFiltersChange={setFilters} />
+          <FiltersToolbar filters={filters} onFiltersChange={onFiltersChange} />
           <ResourceTable
             colorScheme={getCurrentColorScheme()}
             resources={networkEvents}

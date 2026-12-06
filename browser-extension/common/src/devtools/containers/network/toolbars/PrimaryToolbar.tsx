@@ -1,12 +1,14 @@
 import Icon, { StopOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Divider, Space } from "antd";
+import { Button, Checkbox, Divider, Select, Space } from "antd";
 import React, { useCallback } from "react";
 import UserAgentRuleIcon from "../../../../../resources/icons/rule-icons/useragent.svg";
 import CodeIcon from "../../../../../resources/icons/code.svg";
 import CSSIcon from "../../../../../resources/icons/css.svg";
 import { createRule, generateRuleName, getHostFromUrl, getPageOrigin } from "../../../utils";
-import { NetworkSettings, RuleEditorUrlFragment } from "../../../types";
+import { GroupDomainSource, NetworkSettings, RuleEditorUrlFragment } from "../../../types";
 import { ScriptCodeType, ScriptRulePair, ScriptType, SourceKey, SourceOperator } from "../../../../types";
+
+type GroupBySelectValue = "off" | GroupDomainSource;
 
 interface Props {
   clearEvents: () => void;
@@ -25,11 +27,26 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
     [settings, onSettingsChange]
   );
 
-  const onGroupByDomainSettingChanged = useCallback(
-    (groupByDomain: boolean) => {
+  const groupBySelectValue: GroupBySelectValue = !settings.groupByDomain
+    ? "off"
+    : settings.groupDomainSource === "site"
+    ? "site"
+    : "api";
+
+  const onGroupByChanged = useCallback(
+    (value: GroupBySelectValue) => {
+      if (value === "off") {
+        onSettingsChange({
+          ...settings,
+          groupByDomain: false,
+          groupDomainSource: settings.groupDomainSource || "api",
+        });
+        return;
+      }
       onSettingsChange({
         ...settings,
-        groupByDomain,
+        groupByDomain: true,
+        groupDomainSource: value,
       });
     },
     [settings, onSettingsChange]
@@ -137,13 +154,19 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
         >
           Preserve log
         </Checkbox>
-        <Checkbox
-          className="preserve-log-checkbox"
-          checked={!!settings.groupByDomain}
-          onChange={(e) => onGroupByDomainSettingChanged(e.target.checked)}
-        >
-          Group by domain
-        </Checkbox>
+        <span className="group-by-label">Group by</span>
+        <Select
+          size="small"
+          className="group-by-select"
+          value={groupBySelectValue}
+          onChange={onGroupByChanged}
+          options={[
+            { label: "Off", value: "off" },
+            { label: "API domain", value: "api" },
+            { label: "Site domain", value: "site" },
+          ]}
+          popupMatchSelectWidth={false}
+        />
         <Checkbox
           className="preserve-log-checkbox"
           checked={!!settings.readableRuleTitle}

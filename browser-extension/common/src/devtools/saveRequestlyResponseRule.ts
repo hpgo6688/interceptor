@@ -23,8 +23,10 @@ export interface SaveRequestlyResponseInput {
   requestMethod?: string;
   statusCode?: number | string;
   graphQLOperationName?: string;
-  /** When true, put the rule under a Rule Group named after the request host. */
+  /** When true, put the rule under a Rule Group named after the chosen domain. */
   groupByDomain?: boolean;
+  /** Explicit group name (API host or site host). Used when groupByDomain is true. */
+  groupDomainName?: string;
   /** When true, use path/operation as rule.name; rule id stays unchanged. */
   readableRuleTitle?: boolean;
 }
@@ -43,9 +45,13 @@ const persistRule = async (rule: Rule): Promise<Rule> => {
   return rule;
 };
 
-/** Find or create an Active rule group whose name is the request host. */
-export const getOrCreateDomainGroup = async (requestUrl: string): Promise<Group> => {
-  const domain = getHostFromUrl(requestUrl);
+/** Find or create an Active rule group with the given domain name. */
+export const getOrCreateDomainGroup = async (domainName: string): Promise<Group> => {
+  const domain = domainName.trim();
+  if (!domain) {
+    throw new Error("Domain name is required for grouping");
+  }
+
   const groups = await getGroups();
   const existing = groups.find((group) => group.name === domain);
   if (existing?.id) {
@@ -70,11 +76,12 @@ export const getOrCreateDomainGroup = async (requestUrl: string): Promise<Group>
   return group;
 };
 
-const resolveGroupId = async (requestUrl: string, groupByDomain?: boolean): Promise<string> => {
-  if (!groupByDomain) {
+const resolveGroupId = async (input: SaveRequestlyResponseInput): Promise<string> => {
+  if (!input.groupByDomain) {
     return "";
   }
-  const group = await getOrCreateDomainGroup(requestUrl);
+  const domainName = input.groupDomainName || getHostFromUrl(input.requestUrl);
+  const group = await getOrCreateDomainGroup(domainName);
   return group.id;
 };
 
@@ -87,7 +94,7 @@ const createResponseRule = async (input: SaveRequestlyResponseInput): Promise<Ru
     input.statusCode === undefined || input.statusCode === null || input.statusCode === 0
       ? ""
       : String(input.statusCode);
-  const groupId = await resolveGroupId(input.requestUrl, input.groupByDomain);
+  const groupId = await resolveGroupId(input);
 
   const pair: ResponsePair = {
     id: pairId,
@@ -169,7 +176,7 @@ const updateResponseRule = async (
 
   let groupId = rule.groupId || "";
   if (input.groupByDomain) {
-    groupId = await resolveGroupId(input.requestUrl, true);
+    groupId = await resolveGroupId(input);
   }
 
   const nextName = input.readableRuleTitle

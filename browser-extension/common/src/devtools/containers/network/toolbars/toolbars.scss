@@ -33,6 +33,22 @@
     }
   }
 
+  .group-by-label {
+    font-size: var(--font-size-small);
+    color: var(--color-secondary);
+    margin-left: 4px;
+  }
+
+  .group-by-select.ant-select {
+    min-width: 118px;
+    font-size: var(--font-size-small);
+
+    .ant-select-selector {
+      height: 24px !important;
+      align-items: center;
+    }
+  }
+
   .url-filter {
     width: 200px;
     padding: 2px 6px;
