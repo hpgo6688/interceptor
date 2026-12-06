@@ -20,6 +20,7 @@ import {
   updateCachedResponseBody,
 } from "../../../../executionLog";
 import { saveRequestlyResponseRule } from "../../../../saveRequestlyResponseRule";
+import { GROUP_BY_DOMAIN_STORAGE_KEY } from "../../../../networkSettingsKeys";
 import "./responseTabContent.scss";
 
 interface Props {
@@ -29,6 +30,15 @@ interface Props {
 const RESPONSE_VIEW_STORAGE_KEY = "networkResponseView";
 const RESPONSE_VIEW_NETWORK = "network";
 const RESPONSE_VIEW_REQUESTLY = "requestly";
+
+const isGroupByDomainEnabled = (): boolean => {
+  try {
+    const store = JSON.parse(window.localStorage.getItem("rq-devtools") || "{}");
+    return store[GROUP_BY_DOMAIN_STORAGE_KEY] === "true";
+  } catch (e) {
+    return false;
+  }
+};
 
 const mimeTypeToLangugageMap: { [mimeType: string]: any } = {
   "application/json": json(),
@@ -150,6 +160,7 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
         requestUrl: networkEvent.request.url,
         statusCode: networkEvent.response?.status,
         graphQLOperationName: networkEvent.metadata?.graphQLDetails?.operationName,
+        groupByDomain: isGroupByDomainEnabled(),
       });
 
       if (requestlyMatch?.ruleId === savedRule.id) {

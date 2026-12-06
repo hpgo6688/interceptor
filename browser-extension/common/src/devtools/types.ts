@@ -68,7 +68,7 @@ export interface ExecutionFilters extends ResourceFilters {
 
 export interface NetworkSettings {
   preserveLog: boolean;
-  /** Network Traffic only: aggregate requests by host. */
+  /** When saving Requestly Response rules, place them under a Rule Group named after the host. */
   groupByDomain?: boolean;
 }
 

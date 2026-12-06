@@ -1,9 +1,9 @@
 import { EXTENSION_MESSAGES } from "../constants";
-import { getRule } from "../rulesStore";
+import { getGroups, getRule } from "../rulesStore";
 import { saveRecord } from "../storage";
-import { ObjectType, Rule, RuleType, SourceKey, SourceOperator, Status } from "../types";
+import { Group, ObjectType, Rule, RuleType, SourceKey, SourceOperator, Status } from "../types";
 import { generateUUID, updateLastUpdatedTS } from "../utils";
-import { generateRuleName, getBaseUrl } from "./utils";
+import { generateRuleName, getBaseUrl, getHostFromUrl } from "./utils";
 
 type ResponsePair = {
   id?: string;
@@ -22,16 +22,57 @@ export interface SaveRequestlyResponseInput {
   requestUrl: string;
   statusCode?: number | string;
   graphQLOperationName?: string;
+  /** When true, put the rule under a Rule Group named after the request host. */
+  groupByDomain?: boolean;
 }
+
+const notifyRecordUpdated = (record: Rule | Group) => {
+  chrome.runtime.sendMessage({
+    action: EXTENSION_MESSAGES.NOTIFY_RECORD_UPDATED_IN_POPUP,
+    payload: record,
+  });
+};
 
 const persistRule = async (rule: Rule): Promise<Rule> => {
   await saveRecord(rule.id, rule);
   await updateLastUpdatedTS();
-  chrome.runtime.sendMessage({
-    action: EXTENSION_MESSAGES.NOTIFY_RECORD_UPDATED_IN_POPUP,
-    payload: rule,
-  });
+  notifyRecordUpdated(rule);
   return rule;
+};
+
+/** Find or create an Active rule group whose name is the request host. */
+export const getOrCreateDomainGroup = async (requestUrl: string): Promise<Group> => {
+  const domain = getHostFromUrl(requestUrl);
+  const groups = await getGroups();
+  const existing = groups.find((group) => group.name === domain);
+  if (existing?.id) {
+    return existing;
+  }
+
+  const now = Date.now();
+  const group = {
+    id: `Group_${generateUUID().replace(/-/g, "").slice(0, 8)}`,
+    name: domain,
+    description: "",
+    objectType: ObjectType.GROUP,
+    status: Status.ACTIVE,
+    creationDate: now,
+    modificationDate: now,
+    children: [],
+  } as Group;
+
+  await saveRecord(group.id, group);
+  await updateLastUpdatedTS();
+  notifyRecordUpdated(group);
+  return group;
+};
+
+const resolveGroupId = async (requestUrl: string, groupByDomain?: boolean): Promise<string> => {
+  if (!groupByDomain) {
+    return "";
+  }
+  const group = await getOrCreateDomainGroup(requestUrl);
+  return group.id;
 };
 
 const createResponseRule = async (input: SaveRequestlyResponseInput): Promise<Rule> => {
@@ -43,6 +84,7 @@ const createResponseRule = async (input: SaveRequestlyResponseInput): Promise<Ru
     input.statusCode === undefined || input.statusCode === null || input.statusCode === 0
       ? ""
       : String(input.statusCode);
+  const groupId = await resolveGroupId(input.requestUrl, input.groupByDomain);
 
   const pair: ResponsePair = {
     id: pairId,
@@ -77,7 +119,7 @@ const createResponseRule = async (input: SaveRequestlyResponseInput): Promise<Ru
     objectType: ObjectType.RULE,
     ruleType: RuleType.RESPONSE,
     status: Status.ACTIVE,
-    groupId: "",
+    groupId,
     creationDate: now,
     modificationDate: now,
     pairs: [pair as unknown as Rule["pairs"][number]],
@@ -86,7 +128,11 @@ const createResponseRule = async (input: SaveRequestlyResponseInput): Promise<Ru
   return persistRule(rule);
 };
 
-const updateResponseRule = async (ruleId: string, responseBody: string): Promise<Rule> => {
+const updateResponseRule = async (
+  ruleId: string,
+  responseBody: string,
+  input: SaveRequestlyResponseInput
+): Promise<Rule> => {
   const rule = await getRule(ruleId);
   if (!rule?.id) {
     throw new Error("Rule not found");
@@ -111,9 +157,15 @@ const updateResponseRule = async (ruleId: string, responseBody: string): Promise
     } as unknown as typeof pair;
   });
 
+  let groupId = rule.groupId || "";
+  if (input.groupByDomain) {
+    groupId = await resolveGroupId(input.requestUrl, true);
+  }
+
   return persistRule({
     ...rule,
     pairs,
+    groupId,
     modificationDate: Date.now(),
   });
 };
@@ -121,11 +173,12 @@ const updateResponseRule = async (ruleId: string, responseBody: string): Promise
 /**
  * Persist an edited response body onto a Response rule.
  * Updates the matched rule when ruleId is present; otherwise creates an Active Response rule.
+ * With groupByDomain, rules are placed under a Rule Group named after the request host.
  */
 export const saveRequestlyResponseRule = async (input: SaveRequestlyResponseInput): Promise<Rule> => {
   if (input.ruleId) {
     try {
-      return await updateResponseRule(input.ruleId, input.responseBody);
+      return await updateResponseRule(input.ruleId, input.responseBody, input);
     } catch (e) {
       // Fall through and create if the previous match disappeared from storage.
     }

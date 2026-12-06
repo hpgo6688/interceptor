@@ -19,38 +19,4 @@
       font-weight: 400;
     }
   }
-
-  .network-group-header-cell {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-
-    .network-group-header-caret {
-      font-size: 10px;
-      color: var(--rq-color-secondary, var(--color-secondary));
-    }
-
-    .network-group-header-host {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .network-group-header-count {
-      color: var(--rq-color-secondary, var(--color-secondary));
-      font-weight: 500;
-      font-size: var(--rq-font-size-small, var(--font-size-small));
-    }
-  }
-
-  .rq-resource-table-row[data-resource-id^="group:"],
-  .rq-resource-table-row:has(.network-group-header-cell) {
-    background: var(--rq-bg-color-secondary, var(--bg-color-secondary));
-  }
-}
-
-.network-group-details {
-  padding: 12px;
-  color: var(--color-secondary);
 }
