@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useMemo } from "react";
+import { CaretDownOutlined, CaretRightOutlined } from "@ant-design/icons";
 import { Column } from "@requestly-ui/resource-table";
-import { RQNetworkEvent } from "../../../types";
+import { isNetworkGroupHeader, NetworkListItem } from "../networkListUtils";
 import "./columns.scss";
 
 export enum NETWORK_TABLE_COLUMN_IDS {
@@ -12,48 +13,81 @@ export enum NETWORK_TABLE_COLUMN_IDS {
   TIME = "time",
 }
 
-const networkEventTableColumns: Column<RQNetworkEvent>[] = [
+const formatUrlPath = (url: string): string => {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch (e) {
+    return url;
+  }
+};
+
+export const getNetworkEventTableColumns = (groupByDomain: boolean): Column<NetworkListItem>[] => [
   {
     key: NETWORK_TABLE_COLUMN_IDS.URL,
     header: "URL",
-    render: (networkEvent) => {
-      const url = networkEvent.request.url;
-      if (networkEvent?.metadata?.graphQLDetails) {
-        const { operationName } = networkEvent.metadata.graphQLDetails;
+    render: (item) => {
+      if (isNetworkGroupHeader(item)) {
+        return (
+          <div className={`network-group-header-cell ${item.collapsed ? "is-collapsed" : ""}`}>
+            {item.collapsed ? (
+              <CaretRightOutlined className="network-group-header-caret" />
+            ) : (
+              <CaretDownOutlined className="network-group-header-caret" />
+            )}
+            <span className="network-group-header-host">{item.host}</span>
+            <span className="network-group-header-count">{item.count}</span>
+          </div>
+        );
+      }
+
+      const url = item.request.url;
+      const displayUrl = groupByDomain ? formatUrlPath(url) : url;
+      if (item?.metadata?.graphQLDetails) {
+        const { operationName } = item.metadata.graphQLDetails;
         return (
           <div className="table-cell-url-wrapper">
-            <span className="table-cell-url">{url}</span>
+            <span className="table-cell-url" title={url}>
+              {displayUrl}
+            </span>
             <span className="table-cell-url-graphql-operation-name">{`(${operationName})`}</span>
           </div>
         );
       }
-      return url;
+      return (
+        <span className="table-cell-url" title={url}>
+          {displayUrl}
+        </span>
+      );
     },
   },
   {
     key: NETWORK_TABLE_COLUMN_IDS.METHOD,
     header: "Method",
     width: 6,
-    render: (networkEvent) => networkEvent.request.method,
+    render: (item) => (isNetworkGroupHeader(item) ? "" : item.request.method),
   },
   {
     key: NETWORK_TABLE_COLUMN_IDS.STATUS,
     header: "Status",
     width: 6,
-    render: (networkEvent) => networkEvent.response.status || "(canceled)",
+    render: (item) => (isNetworkGroupHeader(item) ? "" : item.response.status || "(canceled)"),
   },
   {
     key: NETWORK_TABLE_COLUMN_IDS.TYPE,
     header: "Type",
     width: 10,
-    render: (networkEvent) => networkEvent._resourceType,
+    render: (item) => (isNetworkGroupHeader(item) ? "" : item._resourceType),
   },
   {
     key: NETWORK_TABLE_COLUMN_IDS.SIZE,
     header: "Size",
     width: 8,
-    render: (networkEvent) => {
-      const bytes = networkEvent.response.content.size;
+    render: (item) => {
+      if (isNetworkGroupHeader(item)) {
+        return "";
+      }
+      const bytes = item.response.content.size;
 
       if (bytes < 1000) {
         return `${bytes} B`;
@@ -70,8 +104,11 @@ const networkEventTableColumns: Column<RQNetworkEvent>[] = [
     key: NETWORK_TABLE_COLUMN_IDS.TIME,
     header: "Time",
     width: 8,
-    render: (networkEvent) => {
-      const ms = Math.ceil(networkEvent.time);
+    render: (item) => {
+      if (isNetworkGroupHeader(item)) {
+        return "";
+      }
+      const ms = Math.ceil(item.time);
 
       if (ms < 1000) {
         return `${ms} ms`;
@@ -82,4 +119,11 @@ const networkEventTableColumns: Column<RQNetworkEvent>[] = [
   },
 ];
 
+/** @deprecated Prefer getNetworkEventTableColumns(groupByDomain). */
+const networkEventTableColumns = getNetworkEventTableColumns(false);
+
 export default networkEventTableColumns;
+
+export const useNetworkEventTableColumns = (groupByDomain: boolean): Column<NetworkListItem>[] => {
+  return useMemo(() => getNetworkEventTableColumns(groupByDomain), [groupByDomain]);
+};

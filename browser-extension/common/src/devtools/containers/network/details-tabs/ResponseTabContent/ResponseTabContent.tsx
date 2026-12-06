@@ -145,6 +145,16 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
   }, [isRequestlyView, requestlyMatch, requestlyDraft, networkEvent, saveStatus]);
 
   useEffect(() => {
+    if (saveStatus !== "saved") {
+      return undefined;
+    }
+    const timeoutId = window.setTimeout(() => {
+      setSaveStatus("idle");
+    }, 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [saveStatus]);
+
+  useEffect(() => {
     if (!isRequestlyView) {
       return undefined;
     }

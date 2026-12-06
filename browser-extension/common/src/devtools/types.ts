@@ -68,6 +68,8 @@ export interface ExecutionFilters extends ResourceFilters {
 
 export interface NetworkSettings {
   preserveLog: boolean;
+  /** Network Traffic only: aggregate requests by host. */
+  groupByDomain?: boolean;
 }
 
 export interface ExecutionEvent {

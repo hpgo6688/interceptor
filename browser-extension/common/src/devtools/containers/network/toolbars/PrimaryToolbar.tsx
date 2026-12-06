@@ -22,7 +22,17 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
         preserveLog: newPreserveLogSetting,
       });
     },
-    [settings]
+    [settings, onSettingsChange]
+  );
+
+  const onGroupByDomainSettingChanged = useCallback(
+    (groupByDomain: boolean) => {
+      onSettingsChange({
+        ...settings,
+        groupByDomain,
+      });
+    },
+    [settings, onSettingsChange]
   );
 
   const addJSInPage = useCallback(async () => {
@@ -116,6 +126,13 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
           onChange={(e) => onPreserveLogSettingChanged(e.target.checked)}
         >
           Preserve log
+        </Checkbox>
+        <Checkbox
+          className="preserve-log-checkbox"
+          checked={!!settings.groupByDomain}
+          onChange={(e) => onGroupByDomainSettingChanged(e.target.checked)}
+        >
+          Group by domain
         </Checkbox>
       </div>
       <Space>
