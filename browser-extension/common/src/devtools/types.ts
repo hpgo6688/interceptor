@@ -70,6 +70,8 @@ export interface NetworkSettings {
   preserveLog: boolean;
   /** When saving Requestly Response rules, place them under a Rule Group named after the host. */
   groupByDomain?: boolean;
+  /** When saving Requestly Response rules, use path/operation as rule.name (id unchanged). */
+  readableRuleTitle?: boolean;
 }
 
 export interface ExecutionEvent {

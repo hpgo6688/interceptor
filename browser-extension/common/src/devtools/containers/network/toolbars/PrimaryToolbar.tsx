@@ -35,6 +35,16 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
     [settings, onSettingsChange]
   );
 
+  const onReadableRuleTitleSettingChanged = useCallback(
+    (readableRuleTitle: boolean) => {
+      onSettingsChange({
+        ...settings,
+        readableRuleTitle,
+      });
+    },
+    [settings, onSettingsChange]
+  );
+
   const addJSInPage = useCallback(async () => {
     const pageOrigin = await getPageOrigin();
 
@@ -133,6 +143,13 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
           onChange={(e) => onGroupByDomainSettingChanged(e.target.checked)}
         >
           Group by domain
+        </Checkbox>
+        <Checkbox
+          className="preserve-log-checkbox"
+          checked={!!settings.readableRuleTitle}
+          onChange={(e) => onReadableRuleTitleSettingChanged(e.target.checked)}
+        >
+          Readable rule title
         </Checkbox>
       </div>
       <Space>

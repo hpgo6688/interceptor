@@ -8,7 +8,7 @@ import networkEventTableColumns, { NETWORK_TABLE_COLUMN_IDS } from "./columns";
 import networkEventDetailsTabs from "./details-tabs";
 import { enrichNetworkEvent, getCurrentColorScheme, matchResourceTypeFilter } from "../../utils";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
-import { GROUP_BY_DOMAIN_STORAGE_KEY } from "../../networkSettingsKeys";
+import { GROUP_BY_DOMAIN_STORAGE_KEY, READABLE_RULE_TITLE_STORAGE_KEY } from "../../networkSettingsKeys";
 import "./networkContainer.scss";
 import { getGraphQLDetails } from "./networkLogUtils";
 
@@ -22,10 +22,16 @@ const NetworkContainer: React.FC = () => {
     GROUP_BY_DOMAIN_STORAGE_KEY,
     "false"
   );
+  const [readableRuleTitleStored, setReadableRuleTitleStored] = useLocalStorageState(
+    READABLE_RULE_TITLE_STORAGE_KEY,
+    "false"
+  );
   const groupByDomain = groupByDomainStored === "true";
+  const readableRuleTitle = readableRuleTitleStored === "true";
   const [settings, setSettings] = useState<NetworkSettings>({
     preserveLog: false,
     groupByDomain,
+    readableRuleTitle,
   });
   const preserveLogRef = useRef(false);
 
@@ -59,15 +65,16 @@ const NetworkContainer: React.FC = () => {
   }, [settings.preserveLog]);
 
   useEffect(() => {
-    setSettings((prev) => ({ ...prev, groupByDomain }));
-  }, [groupByDomain]);
+    setSettings((prev) => ({ ...prev, groupByDomain, readableRuleTitle }));
+  }, [groupByDomain, readableRuleTitle]);
 
   const onSettingsChange = useCallback(
     (nextSettings: NetworkSettings) => {
       setSettings(nextSettings);
       setGroupByDomainStored(nextSettings.groupByDomain ? "true" : "false");
+      setReadableRuleTitleStored(nextSettings.readableRuleTitle ? "true" : "false");
     },
-    [setGroupByDomainStored]
+    [setGroupByDomainStored, setReadableRuleTitleStored]
   );
 
   const filterNetworkEvents = useCallback(

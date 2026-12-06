@@ -3,7 +3,7 @@ import { getGroups, getRule } from "../rulesStore";
 import { saveRecord } from "../storage";
 import { Group, ObjectType, Rule, RuleType, SourceKey, SourceOperator, Status } from "../types";
 import { generateUUID, updateLastUpdatedTS } from "../utils";
-import { generateRuleName, getBaseUrl, getHostFromUrl } from "./utils";
+import { generateReadableResponseRuleTitle, generateRuleName, getBaseUrl, getHostFromUrl } from "./utils";
 
 type ResponsePair = {
   id?: string;
@@ -20,10 +20,13 @@ export interface SaveRequestlyResponseInput {
   ruleId?: string;
   responseBody: string;
   requestUrl: string;
+  requestMethod?: string;
   statusCode?: number | string;
   graphQLOperationName?: string;
   /** When true, put the rule under a Rule Group named after the request host. */
   groupByDomain?: boolean;
+  /** When true, use path/operation as rule.name; rule id stays unchanged. */
+  readableRuleTitle?: boolean;
 }
 
 const notifyRecordUpdated = (record: Rule | Group) => {
@@ -111,10 +114,17 @@ const createResponseRule = async (input: SaveRequestlyResponseInput): Promise<Ru
     },
   };
 
+  const ruleName = input.readableRuleTitle
+    ? generateReadableResponseRuleTitle(input.requestUrl, {
+        graphQLOperationName: input.graphQLOperationName,
+        method: input.requestMethod,
+      })
+    : generateRuleName("Modify Response Body");
+
   const now = Date.now();
   const rule: Rule = {
     id: ruleId,
-    name: generateRuleName("Modify Response Body"),
+    name: ruleName,
     description: `Modify Response Body of ${baseUrl}`,
     objectType: ObjectType.RULE,
     ruleType: RuleType.RESPONSE,
@@ -162,8 +172,16 @@ const updateResponseRule = async (
     groupId = await resolveGroupId(input.requestUrl, true);
   }
 
+  const nextName = input.readableRuleTitle
+    ? generateReadableResponseRuleTitle(input.requestUrl, {
+        graphQLOperationName: input.graphQLOperationName,
+        method: input.requestMethod,
+      })
+    : rule.name;
+
   return persistRule({
     ...rule,
+    name: nextName,
     pairs,
     groupId,
     modificationDate: Date.now(),

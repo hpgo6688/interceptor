@@ -70,6 +70,25 @@ export const generateRuleName = (modification: string) => {
   return [...words, Date.now()].join("-");
 };
 
+/** Human-readable Response rule title for DevTools saves (does not affect rule id). */
+export const generateReadableResponseRuleTitle = (
+  requestUrl: string,
+  options?: { graphQLOperationName?: string; method?: string }
+): string => {
+  if (options?.graphQLOperationName) {
+    return options.graphQLOperationName;
+  }
+
+  try {
+    const parsed = new URL(requestUrl);
+    const path = `${parsed.pathname}${parsed.search}` || "/";
+    const method = (options?.method || "").toUpperCase();
+    return method ? `${method} ${path}` : path;
+  } catch (e) {
+    return requestUrl;
+  }
+};
+
 export const onColorSchemeChange = (callback: (theme: ColorScheme) => void): void => {
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (e) {
     callback(e.matches ? ColorScheme.DARK : ColorScheme.LIGHT);
