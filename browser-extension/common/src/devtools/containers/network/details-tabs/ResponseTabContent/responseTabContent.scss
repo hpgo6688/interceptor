@@ -25,9 +25,17 @@
   }
 
   .requestly-response-copy-rule {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
     font-size: var(--font-size-normal);
     color: var(--color-secondary);
     cursor: pointer;
+    line-height: 1;
 
     &:hover {
       color: var(--color-primary);

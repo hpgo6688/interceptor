@@ -10,7 +10,8 @@ import {
 } from "../../../../utils";
 import { Button, Collapse, Segmented, Space, Tooltip } from "antd";
 import { SourceKey, SourceOperator } from "../../../../../types";
-import { CopyOutlined, EditOutlined } from "@ant-design/icons";
+import { CheckOutlined, CopyOutlined, EditOutlined } from "@ant-design/icons";
+import copy from "copy-to-clipboard";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { javascript } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
@@ -94,6 +95,8 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
   const [savedDraft, setSavedDraft] = useState("");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState("");
+  const [ruleNameCopied, setRuleNameCopied] = useState(false);
+  const ruleNameCopiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [editorExtensions, setEditorExtensions] = useState([...commonExtensions, markdown()]);
   const [storedView, setStoredView] = useLocalStorageState(RESPONSE_VIEW_STORAGE_KEY, RESPONSE_VIEW_NETWORK);
   const responseView = storedView === RESPONSE_VIEW_REQUESTLY ? RESPONSE_VIEW_REQUESTLY : RESPONSE_VIEW_NETWORK;
@@ -293,17 +296,36 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
     );
   }, [networkEvent, response]);
 
+  useEffect(() => {
+    return () => {
+      if (ruleNameCopiedTimerRef.current) {
+        clearTimeout(ruleNameCopiedTimerRef.current);
+      }
+    };
+  }, []);
+
   const copyRuleName = useCallback(
-    async (event?: React.MouseEvent) => {
+    (event?: React.MouseEvent) => {
+      event?.preventDefault();
       event?.stopPropagation();
-      if (!requestlyMatch?.ruleName) {
+      const textToCopy = requestlyMatch?.ruleName || requestlyMatch?.ruleId;
+      if (!textToCopy) {
         return;
       }
-      try {
-        await navigator.clipboard.writeText(requestlyMatch.ruleName);
-      } catch (e) {
-        // ignore clipboard failures in DevTools
+
+      const copied = copy(textToCopy);
+      if (!copied) {
+        return;
       }
+
+      setRuleNameCopied(true);
+      if (ruleNameCopiedTimerRef.current) {
+        clearTimeout(ruleNameCopiedTimerRef.current);
+      }
+      ruleNameCopiedTimerRef.current = setTimeout(() => {
+        setRuleNameCopied(false);
+        ruleNameCopiedTimerRef.current = null;
+      }, 1500);
     },
     [requestlyMatch]
   );
@@ -355,9 +377,16 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
                   { label: "Requestly Response", value: RESPONSE_VIEW_REQUESTLY },
                 ]}
               />
-              {isRequestlyView && requestlyMatch?.ruleName ? (
-                <Tooltip title={requestlyMatch.ruleName}>
-                  <CopyOutlined className="requestly-response-copy-rule" onClick={copyRuleName} />
+              {isRequestlyView && (requestlyMatch?.ruleName || requestlyMatch?.ruleId) ? (
+                <Tooltip title={ruleNameCopied ? "Copied" : requestlyMatch.ruleName || requestlyMatch.ruleId}>
+                  <button
+                    type="button"
+                    className="requestly-response-copy-rule"
+                    aria-label="Copy rule name"
+                    onClick={copyRuleName}
+                  >
+                    {ruleNameCopied ? <CheckOutlined /> : <CopyOutlined />}
+                  </button>
                 </Tooltip>
               ) : null}
               {isRequestlyView && saveStatus === "saved" && !isDirty ? (

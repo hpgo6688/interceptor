@@ -154,19 +154,21 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
         >
           Preserve log
         </Checkbox>
-        <span className="group-by-label">Group by</span>
-        <Select
-          size="small"
-          className="group-by-select"
-          value={groupBySelectValue}
-          onChange={onGroupByChanged}
-          options={[
-            { label: "Off", value: "off" },
-            { label: "API domain", value: "api" },
-            { label: "Site domain", value: "site" },
-          ]}
-          popupMatchSelectWidth={false}
-        />
+        <span className="group-by-control">
+          <span className="group-by-label">Group by</span>
+          <Select
+            size="small"
+            className="group-by-select"
+            value={groupBySelectValue}
+            onChange={onGroupByChanged}
+            options={[
+              { label: "Off", value: "off" },
+              { label: "API domain", value: "api" },
+              { label: "Site domain", value: "site" },
+            ]}
+            popupMatchSelectWidth={false}
+          />
+        </span>
         <Checkbox
           className="preserve-log-checkbox"
           checked={!!settings.readableRuleTitle}
