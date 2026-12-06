@@ -273,7 +273,7 @@ func TestHubDeliversOnlyToAllowedSubscribers(t *testing.T) {
 	defer h.unsubscribe(other)
 
 	raw, _ := json.Marshal(map[string]any{"name": "x"})
-	h.publish(docEvent{Type: "upsert", Path: "users/u1/rules/r1", Owner: "u1", Data: raw, Version: 1})
+	h.publish(nil, docEvent{Type: "upsert", Path: "users/u1/rules/r1", Owner: "u1", Data: raw, Version: 1})
 
 	select {
 	case ev := <-owner.ch:
@@ -313,7 +313,7 @@ func TestHubWildcardReceivesOnlyReadableChanges(t *testing.T) {
 	defer h.unsubscribe(mine)
 	defer h.unsubscribe(other)
 
-	h.publish(docEvent{Type: "upsert", Path: "users/u1/rules/r1", Owner: "u1"})
+	h.publish(nil, docEvent{Type: "upsert", Path: "users/u1/rules/r1", Owner: "u1"})
 
 	select {
 	case <-mine.ch:

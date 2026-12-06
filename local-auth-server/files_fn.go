@@ -147,11 +147,3 @@ func (s *Server) DeleteFile(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
-// POST /api/fn/:name   (httpsCallable)
-//
-// Cloud Functions are not part of phase 1. Every name is answered with 501 so the app can show
-// a "not available yet" message instead of failing silently.
-func (s *Server) CallFunction(c *gin.Context) {
-	name := c.Param("name")
-	fail(c, http.StatusNotImplemented, "NOT_ENABLED", fmt.Sprintf("%s is not available yet", name))
-}

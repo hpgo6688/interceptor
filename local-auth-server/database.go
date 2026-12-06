@@ -2,8 +2,11 @@ package main
 
 import (
 	"fmt"
+	"log"
+	"os"
 	"sort"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -67,7 +70,13 @@ func openDB(cfg *Config) (*gorm.DB, error) {
 	}
 
 	db, err := gorm.Open(dialector, &gorm.Config{
-		Logger:         logger.Default.LogMode(logger.Warn),
+		// Missing docs (users/{uid}, etc.) are normal; don't spam "record not found".
+		Logger: logger.New(log.New(os.Stdout, "\r\n", log.LstdFlags), logger.Config{
+			SlowThreshold:             200 * time.Millisecond,
+			LogLevel:                  logger.Warn,
+			IgnoreRecordNotFoundError: true,
+			Colorful:                  true,
+		}),
 		TranslateError: true, // maps driver-specific unique violations to gorm.ErrDuplicatedKey
 	})
 	if err != nil {

@@ -49,17 +49,29 @@ func (s *Server) rtdbAuth(c *gin.Context) {
 	s.requireAuth(c)
 }
 
-func rtdbReadable(segs []string, owner, uid string) bool {
+func rtdbReadable(db *gorm.DB, segs []string, owner, uid string) bool {
+	if len(segs) == 0 {
+		return false
+	}
 	if rtdbPublicRoots[segs[0]] {
 		return true
+	}
+	if teamID, ok := rtdbTeamID(segs); ok {
+		return isTeamMember(db, teamID, uid)
 	}
 	return owner != "" && owner == uid
 }
 
 // rtdbOwner is the owner stored on rows written under a path.
-func rtdbOwner(segs []string, uid string) (string, error) {
+func rtdbOwner(db *gorm.DB, segs []string, uid string) (string, error) {
 	if rtdbPublicRoots[segs[0]] {
 		return "", permissionDenied()
+	}
+	if teamID, ok := rtdbTeamID(segs); ok {
+		if !isTeamMember(db, teamID, uid) {
+			return "", permissionDenied()
+		}
+		return teamOwnerTag(teamID), nil
 	}
 	if owner, ok := ownerFromPath(segs); ok {
 		if owner != uid {
@@ -104,7 +116,7 @@ func deleteSubtree(tx *gorm.DB, path string) error {
 // setNode replaces the subtree at segs with value.
 func setNode(tx *gorm.DB, uid string, segs []string, value any) ([]string, error) {
 	path := strings.Join(segs, "/")
-	owner, err := rtdbOwner(segs, uid)
+	owner, err := rtdbOwner(tx, segs, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +162,7 @@ func readNode(db *gorm.DB, uid string, segs []string) (any, error) {
 
 	var result any
 	for _, row := range rows {
-		if !rtdbReadable(segs, row.Owner, uid) {
+		if !rtdbReadable(db, segs, row.Owner, uid) {
 			continue
 		}
 		var v any
@@ -228,7 +240,7 @@ func (s *Server) WriteNode(c *gin.Context) {
 		case http.MethodPut:
 			changed, err = setNode(tx, uid, segs, body.Value)
 		case http.MethodDelete:
-			if _, err := rtdbOwner(segs, uid); err != nil {
+			if _, err := rtdbOwner(s.db, segs, uid); err != nil {
 				return err
 			}
 			if err := deleteSubtree(tx, path); err != nil {
@@ -260,14 +272,15 @@ func (s *Server) WriteNode(c *gin.Context) {
 	}
 
 	for _, p := range changed {
-		owner := ""
-		if segs, err := splitPath(p); err == nil {
-			owner, _ = ownerFromPath(segs)
-			if owner == "" {
-				owner = uid
+		owner := uid
+		if pathSegs, err := splitPath(p); err == nil {
+			if o, err := rtdbOwner(s.db, pathSegs, uid); err == nil {
+				owner = o
+			} else if o, ok := ownerFromPath(pathSegs); ok {
+				owner = o
 			}
 		}
-		s.nodeHub.publish(nodeEvent{Path: p, Owner: owner})
+		s.nodeHub.publish(s.db, nodeEvent{Path: p, Owner: owner})
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
@@ -312,7 +325,7 @@ func related(a, b string) bool {
 	return a == b || strings.HasPrefix(a, b+"/") || strings.HasPrefix(b, a+"/")
 }
 
-func (h *nodeHub) publish(ev nodeEvent) {
+func (h *nodeHub) publish(db *gorm.DB, ev nodeEvent) {
 	segs := strings.Split(ev.Path, "/")
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -320,7 +333,7 @@ func (h *nodeHub) publish(ev nodeEvent) {
 		if sub.path != "" && !related(ev.Path, sub.path) {
 			continue
 		}
-		if !rtdbReadable(segs, ev.Owner, sub.uid) {
+		if !rtdbReadable(db, segs, ev.Owner, sub.uid) {
 			continue
 		}
 		select {

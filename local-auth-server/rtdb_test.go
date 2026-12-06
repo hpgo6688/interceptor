@@ -104,7 +104,7 @@ func TestNodeHubWildcardReceivesOnlyReadableChanges(t *testing.T) {
 	defer h.unsubscribe(mine)
 	defer h.unsubscribe(other)
 
-	h.publish(nodeEvent{Path: "users/u1/profile", Owner: "u1"})
+	h.publish(nil, nodeEvent{Path: "users/u1/profile", Owner: "u1"})
 
 	select {
 	case <-mine.ch:

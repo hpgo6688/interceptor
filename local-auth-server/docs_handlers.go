@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 // --- HTTP error mapping ------------------------------------------------------
@@ -57,7 +58,7 @@ func (s *Server) GetDoc(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"exists": false, "path": strings.Join(segs, "/")})
 		return
 	}
-	if !readable(segs, doc.Owner, uid) {
+	if !docReadable(s.db, segs, doc.Owner, uid, json.RawMessage(doc.Data)) {
 		failWithError(c, permissionDenied())
 		return
 	}
@@ -142,7 +143,7 @@ func (s *Server) runWrites(c *gin.Context, uid string, ops []writeOp, success gi
 		return
 	}
 	for _, ev := range events {
-		s.hub.publish(ev)
+		s.hub.publish(s.db, ev)
 	}
 	if success == nil {
 		success = gin.H{"ok": true}
@@ -198,7 +199,7 @@ func (h *hub) unsubscribe(sub *subscriber) {
 	h.mu.Unlock()
 }
 
-func (h *hub) publish(ev docEvent) {
+func (h *hub) publish(db *gorm.DB, ev docEvent) {
 	segs := strings.Split(ev.Path, "/")
 	parent := strings.Join(segs[:len(segs)-1], "/")
 
@@ -208,7 +209,7 @@ func (h *hub) publish(ev docEvent) {
 		if sub.path != "" && sub.path != ev.Path && sub.path != parent {
 			continue
 		}
-		if !readable(segs, ev.Owner, sub.uid) {
+		if !docReadable(db, segs, ev.Owner, sub.uid, ev.Data) {
 			continue
 		}
 		select {
@@ -238,13 +239,13 @@ func (s *Server) Stream(c *gin.Context) {
 				failWithError(c, err)
 				return
 			}
-			if doc != nil && !readable(segs, doc.Owner, uid) {
+			if doc != nil && !docReadable(s.db, segs, doc.Owner, uid, json.RawMessage(doc.Data)) {
 				failWithError(c, permissionDenied())
 				return
 			}
 		}
 	}
-	// Events are filtered per subscriber by owner in hub.publish.
+	// Events are filtered per subscriber by ACL in hub.publish.
 
 	sub := s.hub.subscribe(uid, path)
 	defer s.hub.unsubscribe(sub)

@@ -86,9 +86,7 @@ func ownerFromPath(segs []string) (string, bool) {
 }
 
 // readable reports whether uid may read a document with the given owner.
+// Prefer docReadable when document data or DB access is available (teams membership).
 func readable(segs []string, owner, uid string) bool {
-	if publicReadRoots[segs[0]] {
-		return true
-	}
-	return owner != "" && owner == uid
+	return docReadable(nil, segs, owner, uid, nil)
 }

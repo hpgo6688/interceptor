@@ -20,6 +20,7 @@
 - [x] 3.4 Storage-shaped file API client + server `/api/files` (put/get/delete)
 - [x] 3.5 Functions adapter calling `/api/fn/:name`
 - [ ] 3.6 Implement required Cloud Function replacements beyond `501 NOT_ENABLED` (billing, teams, shared lists, mocks helpers, sessions email, etc. — pick per feature)
+  - Partial: teams/invites (+ membership ACL) done in change `team-workspace-golang`. Still open: billing, sharedLists, mocks helpers, sessions email, etc.
 
 ## 4. OAuth / install bypass
 

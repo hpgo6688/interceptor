@@ -115,13 +115,14 @@ func applyWrite(tx *gorm.DB, uid string, op writeOp) (*docEvent, error) {
 		if existing == nil {
 			return nil, nil
 		}
-		if existing.Owner != uid {
-			return nil, permissionDenied()
+		if err := authorizeDocWrite(tx, segs, uid, existing); err != nil {
+			return nil, err
 		}
+		raw := json.RawMessage(existing.Data)
 		if err := tx.Where("path = ?", path).Delete(&Document{}).Error; err != nil {
 			return nil, err
 		}
-		return &docEvent{Type: "delete", Path: path, Owner: existing.Owner, Version: existing.Version + 1}, nil
+		return &docEvent{Type: "delete", Path: path, Owner: existing.Owner, Data: raw, Version: existing.Version + 1}, nil
 
 	case "set", "update":
 		if !isDocumentPath(segs) {
@@ -207,13 +208,45 @@ func ownerOrExisting(existing *Document, fallback string) string {
 	return fallback
 }
 
+// authorizeDocWrite checks membership/owner rules for mutating an existing document.
+func authorizeDocWrite(tx *gorm.DB, segs []string, uid string, existing *Document) error {
+	if existing == nil {
+		return nil
+	}
+	if segs[0] == "teams" && len(segs) == 2 {
+		data, err := decodeData(existing.Data)
+		if err != nil {
+			return err
+		}
+		if !isTeamAdminRole(teamRoleFromData(data, uid)) {
+			return permissionDenied()
+		}
+		return nil
+	}
+	if existing.Owner != uid {
+		return permissionDenied()
+	}
+	return nil
+}
+
 // resolveWriteOwner decides who owns a document being written and checks that uid may write it.
 //
+//   - teams/{id}: create via client API is denied (use teams-createTeam); updates require admin.
 //   - user-scoped paths: the owner is the uid in the path.
 //   - an existing document keeps its owner.
 //   - a new document takes "ownerId" from its data if present, otherwise the caller.
 //   - a new sub-document takes the owner of its root document.
 func resolveWriteOwner(tx *gorm.DB, segs []string, uid string, existing *Document, data map[string]any) (string, error) {
+	if segs[0] == "teams" && len(segs) == 2 {
+		if existing == nil {
+			return "", permissionDenied()
+		}
+		if err := authorizeDocWrite(tx, segs, uid, existing); err != nil {
+			return "", err
+		}
+		return existing.Owner, nil
+	}
+
 	if owner, ok := ownerFromPath(segs); ok {
 		if owner != uid {
 			return "", permissionDenied()
@@ -406,7 +439,8 @@ func runQuery(db *gorm.DB, uid string, req queryRequest) ([]docView, error) {
 	path := strings.Join(segs, "/")
 
 	tx := db.Where("parent = ?", path)
-	if !publicReadRoots[segs[0]] {
+	// teams are shared by membership; do not pre-filter by the owner column.
+	if segs[0] != "teams" && !publicReadRoots[segs[0]] {
 		tx = tx.Where("owner = ?", uid)
 	}
 	var rows []Document
@@ -422,6 +456,9 @@ func runQuery(db *gorm.DB, uid string, req queryRequest) ([]docView, error) {
 	for _, row := range rows {
 		data, err := decodeData(row.Data)
 		if err != nil {
+			continue
+		}
+		if segs[0] == "teams" && !isTeamMemberRole(teamRoleFromData(data, uid)) {
 			continue
 		}
 		if !matchesAll(data, req.Where) {

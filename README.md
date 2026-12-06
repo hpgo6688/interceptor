@@ -280,7 +280,8 @@ Go 1.26+. From `local-auth-server/`:
 
 ```bash
 cd local-auth-server
-go run .
+make watch          # auto-rebuild + restart on code changes (recommended)
+# or: go run .      # one-shot, no reload
 ```
 
 - URL: http://127.0.0.1:8787

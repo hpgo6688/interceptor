@@ -7,9 +7,12 @@ The database is chosen by configuration: SQLite (default) or PostgreSQL, and mor
 
 ```bash
 cd local-auth-server
-go run .            # SQLite at ./data/auth.db, http://127.0.0.1:8787
+go run .            # one-shot; SQLite at ./data/auth.db, http://127.0.0.1:8787
+make watch          # auto-rebuild + restart on .go / yaml changes (Air)
 go test ./...
 ```
+
+`make watch` downloads Air on first use (`go run github.com/air-verse/air@v1.62.0`) and reads `.air.toml`. Stop with Ctrl+C.
 
 Then start the app normally. The app talks to this server through `VITE_LOCAL_AUTH_URL`
 (set in `app/.env`).
@@ -92,3 +95,22 @@ Errors: `{ "code": "USERNAME_TAKEN" | "INVALID_CREDENTIALS" | "ACCOUNT_LOCKED" |
 Rules: username 3-32 chars (`A-Z a-z 0-9 _ . -`, case-insensitive unique); password 8-72 bytes.
 Passwords are hashed with bcrypt. 5 wrong passwords lock the account for 15 minutes.
 There is no email, so there is no password recovery.
+
+## Team workspaces (local)
+
+Shared team workspaces are implemented on this server (no Firebase Functions).
+
+| Callable | Purpose |
+| -------- | ------- |
+| `teams-createTeam` | Create `teams/{id}` with caller as admin owner |
+| `teams-getTeamUsers` | List members |
+| `teams-isTeamAdmin` | Admin check |
+| `teams-getPendingTeamInvites` | Pending invites for the caller |
+| `invites-createTeamInvites` | Create invite docs for usernames (no SMTP) |
+| `invites-upsertTeamCommonInvite` / `invites-getTeamPublicInvite` | Public invite link |
+| `invites-verifyInvite` / `invites-acceptInvite` / `invites-revokeInvite` | Invite lifecycle |
+| `invites-createOrganizationTeamInvite` | Invite local users whose username ends with `.domain` |
+
+**Invites without email:** put the invitee's **username** in the email field. Public links use `{appOrigin}/invite/{inviteId}`. Nothing is sent over SMTP.
+
+**ACL:** members of a team can read `teams/{id}` and query the `teams` collection; admins can update (e.g. rename). RTDB path `teamSync/{teamId}/...` is readable/writable by any current member. Other `/api/fn/:name` callables (billing, sharedLists, …) still return `501 NOT_ENABLED`.
