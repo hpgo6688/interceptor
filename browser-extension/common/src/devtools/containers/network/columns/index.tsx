@@ -1,6 +1,7 @@
 import React from "react";
 import { Column } from "@requestly-ui/resource-table";
 import { RQNetworkEvent } from "../../../types";
+import NetworkUrlCell from "./NetworkUrlCell";
 import "./columns.scss";
 
 export enum NETWORK_TABLE_COLUMN_IDS {
@@ -16,19 +17,7 @@ const networkEventTableColumns: Column<RQNetworkEvent>[] = [
   {
     key: NETWORK_TABLE_COLUMN_IDS.URL,
     header: "URL",
-    render: (networkEvent) => {
-      const url = networkEvent.request.url;
-      if (networkEvent?.metadata?.graphQLDetails) {
-        const { operationName } = networkEvent.metadata.graphQLDetails;
-        return (
-          <div className="table-cell-url-wrapper">
-            <span className="table-cell-url">{url}</span>
-            <span className="table-cell-url-graphql-operation-name">{`(${operationName})`}</span>
-          </div>
-        );
-      }
-      return url;
-    },
+    render: (networkEvent) => <NetworkUrlCell networkEvent={networkEvent} />,
   },
   {
     key: NETWORK_TABLE_COLUMN_IDS.METHOD,

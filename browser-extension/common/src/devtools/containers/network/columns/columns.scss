@@ -2,8 +2,18 @@
   .table-cell-url-wrapper {
     display: flex;
     flex-direction: row;
+    align-items: center;
     justify-content: flex-start;
     gap: 4px;
+    min-width: 0;
+
+    .table-cell-url-rule-dot {
+      flex-shrink: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ff4d4f;
+    }
 
     .table-cell-url {
       overflow: hidden;
@@ -11,9 +21,11 @@
       white-space: nowrap;
       display: inline-block;
       flex-grow: auto;
+      min-width: 0;
     }
 
     .table-cell-url-graphql-operation-name {
+      flex-shrink: 0;
       font-style: italic;
       color: #b568f9;
       font-weight: 400;

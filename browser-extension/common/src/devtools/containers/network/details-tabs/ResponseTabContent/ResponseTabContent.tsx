@@ -163,6 +163,7 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
   }, [response, requestlyMatch]);
 
   const displayedResponse = isRequestlyView ? requestlyDraft : response;
+  const hasRequestlyResponseContent = Boolean((requestlyDraft || "").trim());
 
   const displayedExtensions = useMemo(() => {
     if (!isRequestlyView) {
@@ -370,7 +371,17 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
                 onChange={(value) => setStoredView(String(value))}
                 options={[
                   { label: "Response Body", value: RESPONSE_VIEW_NETWORK },
-                  { label: "Requestly Response", value: RESPONSE_VIEW_REQUESTLY },
+                  {
+                    label: (
+                      <span className="requestly-response-option-label">
+                        Requestly Response
+                        {hasRequestlyResponseContent ? (
+                          <span className="requestly-response-option-dot" aria-hidden />
+                        ) : null}
+                      </span>
+                    ),
+                    value: RESPONSE_VIEW_REQUESTLY,
+                  },
                 ]}
               />
               {isRequestlyView && (requestlyMatch?.ruleName || requestlyMatch?.ruleId) ? (

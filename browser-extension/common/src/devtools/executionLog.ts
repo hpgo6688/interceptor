@@ -156,7 +156,7 @@ export function rememberResponseRuleForRequest(
   rule: { id: string; name?: string; ruleType?: string },
   responseBody: string
 ): void {
-  events.push({
+  const executionEvent: ExecutionEvent = {
     requestURL: networkEvent.request?.url || "",
     requestType: "fetch",
     requestMethod: networkEvent.request?.method || "GET",
@@ -164,10 +164,12 @@ export function rememberResponseRuleForRequest(
     rule: rule as ExecutionEvent["rule"],
     modification: "",
     responseBody,
-  });
+  };
+  events.push(executionEvent);
   if (events.length > MAX_EVENTS) {
     events.splice(0, events.length - MAX_EVENTS);
   }
+  listeners.forEach((listener) => listener(executionEvent));
 }
 
 export function formatResponseBody(content: string): string {

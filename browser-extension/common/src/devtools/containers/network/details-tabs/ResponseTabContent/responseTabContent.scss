@@ -22,6 +22,31 @@
   .response-body-view-switch.ant-segmented {
     font-weight: 500;
     font-size: var(--font-size-normal);
+    overflow: visible;
+
+    .ant-segmented-group,
+    .ant-segmented-item,
+    .ant-segmented-item-label,
+    .ant-segmented-thumb {
+      overflow: visible;
+    }
+  }
+
+  .requestly-response-option-label {
+    position: relative;
+    display: inline-block;
+    padding-right: 8px;
+  }
+
+  .requestly-response-option-dot {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ff4d4f;
+    pointer-events: none;
   }
 
   .requestly-response-copy-rule {
