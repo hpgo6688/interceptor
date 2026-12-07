@@ -312,6 +312,79 @@ func TestTeamScopedEnvironmentsWrite(t *testing.T) {
 	})
 }
 
+func TestTeamOwnedApisCreateAndQuery(t *testing.T) {
+	forEachBackend(t, func(t *testing.T, r *gin.Engine) {
+		tokenA, _ := registerUser(t, r, "api_admin")
+		tokenB, _ := registerUser(t, r, "api_other")
+
+		_, out := call(r, "POST", "/api/fn/teams-createTeam", tokenA, map[string]any{"teamName": "ApiTeam"})
+		teamID := out["teamId"].(string)
+		teamOwner := "team-" + teamID
+
+		// Member can create an apis doc owned by the team (flat collection + ownerId).
+		code, out := call(r, "POST", "/api/db/doc?collection=apis", tokenA, map[string]any{
+			"data": map[string]any{
+				"ownerId":     teamOwner,
+				"name":        "New collection",
+				"type":        "collection",
+				"deleted":     false,
+				"collectionId": "",
+			},
+		})
+		if code != http.StatusOK {
+			t.Fatalf("admin create team api: %d %v", code, out)
+		}
+		docID, _ := out["id"].(string)
+		if docID == "" {
+			t.Fatalf("missing doc id: %v", out)
+		}
+
+		// Query by team ownerId returns the doc for members.
+		code, out = call(r, "POST", "/api/db/query", tokenA, map[string]any{
+			"collection": "apis",
+			"where": []any{
+				map[string]any{"field": "ownerId", "op": "==", "value": teamOwner},
+				map[string]any{"field": "deleted", "op": "in", "value": []any{false}},
+			},
+		})
+		if code != http.StatusOK {
+			t.Fatalf("admin query team apis: %d %v", code, out)
+		}
+		docs, _ := out["docs"].([]any)
+		if len(docs) != 1 {
+			t.Fatalf("expected 1 team api, got %d %v", len(docs), out)
+		}
+
+		// Non-member cannot create under the team ownerId.
+		code, _ = call(r, "POST", "/api/db/doc?collection=apis", tokenB, map[string]any{
+			"data": map[string]any{"ownerId": teamOwner, "name": "x", "deleted": false},
+		})
+		if code != http.StatusForbidden {
+			t.Fatalf("non-member create team api: expected 403, got %d", code)
+		}
+
+		// Non-member query for that team owner returns empty.
+		code, out = call(r, "POST", "/api/db/query", tokenB, map[string]any{
+			"collection": "apis",
+			"where": []any{
+				map[string]any{"field": "ownerId", "op": "==", "value": teamOwner},
+			},
+		})
+		if code != http.StatusOK || len(out["docs"].([]any)) != 0 {
+			t.Fatalf("non-member query should be empty: %d %v", code, out)
+		}
+
+		// Member can update the team-owned doc.
+		code, out = call(r, "PUT", "/api/db/doc?path=apis/"+docID, tokenA, map[string]any{
+			"merge": true,
+			"data":  map[string]any{"name": "Renamed"},
+		})
+		if code != http.StatusOK {
+			t.Fatalf("admin update team api: %d %v", code, out)
+		}
+	})
+}
+
 func TestUnrelatedFunctionsStillDisabled(t *testing.T) {
 	forEachBackend(t, func(t *testing.T, r *gin.Engine) {
 		token, _ := registerUser(t, r, "fn_stub")

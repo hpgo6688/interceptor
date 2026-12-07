@@ -293,7 +293,23 @@ func resolveWriteOwner(tx *gorm.DB, segs []string, uid string, existing *Documen
 
 	if len(segs) == 2 {
 		if claimed, ok := data["ownerId"].(string); ok && claimed != "" && claimed != uid {
+			// Flat collections (apis, mocks, …) store team ownership in ownerId
+			// as "team-{teamId}" (see app getOwnerId). Allow create when the
+			// caller can write that team; otherwise refuse claiming another owner.
+			if teamID, isTeam := teamIDFromOwnerSegment(claimed); isTeam {
+				role, err := teamRole(tx, teamID, uid)
+				if err != nil {
+					return "", err
+				}
+				if !canWriteTeamContent(role) {
+					return "", permissionDenied()
+				}
+				return claimed, nil
+			}
 			return "", permissionDenied()
+		}
+		if claimed, ok := data["ownerId"].(string); ok && claimed != "" {
+			return claimed, nil
 		}
 		return uid, nil
 	}
@@ -475,7 +491,26 @@ func runQuery(db *gorm.DB, uid string, req queryRequest) ([]docView, error) {
 			return []docView{}, nil
 		}
 	} else if segs[0] != "teams" && !publicReadRoots[segs[0]] {
-		tx = tx.Where("owner = ?", uid)
+		// Flat collections (apis, mocks) may be personal (owner=uid) or team-owned
+		// (owner=team-{id}). Narrow by the ownerId equality filter when present.
+		if ownerFilter, ok := equalityFilterValue(req.Where, "ownerId"); ok {
+			if ownerStr, ok := ownerFilter.(string); ok && ownerStr != "" {
+				if teamID, isTeam := teamIDFromOwnerSegment(ownerStr); isTeam {
+					if !isTeamMember(db, teamID, uid) {
+						return []docView{}, nil
+					}
+					tx = tx.Where("owner = ?", ownerStr)
+				} else if ownerStr == uid {
+					tx = tx.Where("owner = ?", uid)
+				} else {
+					return []docView{}, nil
+				}
+			} else {
+				tx = tx.Where("owner = ?", uid)
+			}
+		} else {
+			tx = tx.Where("owner = ?", uid)
+		}
 	}
 	var rows []Document
 	if err := tx.Find(&rows).Error; err != nil {
@@ -550,6 +585,16 @@ func runQuery(db *gorm.DB, uid string, req queryRequest) ([]docView, error) {
 		out = append(out, toDocView(&c.doc))
 	}
 	return out, nil
+}
+
+// equalityFilterValue returns the value of the first "==" filter on field, if any.
+func equalityFilterValue(filters []queryFilter, field string) (any, bool) {
+	for _, f := range filters {
+		if f.Field == field && f.Op == "==" {
+			return f.Value, true
+		}
+	}
+	return nil, false
 }
 
 func matchesAll(data map[string]any, filters []queryFilter) bool {

@@ -23,18 +23,39 @@ export const updateUserInfo = (
 
 export const updateUserProfile = (
   prevState: GlobalSliceState,
-  action: PayloadAction<{ userProfile: NonNullable<UserAuth["details"]>["profile"] }>
+  action: PayloadAction<{ userProfile: Partial<NonNullable<UserAuth["details"]>["profile"]> }>
 ) => {
   if (!prevState.user.details) {
     captureException(new Error("Trying to update user profile when user details is undefined"));
     return;
   }
 
-  prevState.user.details.profile = action.payload.userProfile;
+  const existingProfile = prevState.user.details.profile;
+  const incomingProfile = action.payload.userProfile;
+  const uid = incomingProfile?.uid || existingProfile?.uid;
 
-  prevState.user.details.isSyncEnabled = action.payload.userProfile?.isSyncEnabled || false;
+  if (!uid) {
+    captureException(new Error("Trying to update user profile without a uid"));
+    return;
+  }
 
-  prevState.user.details.isBackupEnabled = action.payload.userProfile?.isBackupEnabled || false;
+  // Merge instead of replace. The RTDB users/{uid}/profile node often only
+  // carries sync flags (e.g. { isSyncEnabled: true }) and must not wipe the
+  // auth identity fields set at sign-in (uid, email, providerId, photoURL).
+  prevState.user.details.profile = {
+    ...existingProfile,
+    ...incomingProfile,
+    uid,
+    email: incomingProfile?.email ?? existingProfile?.email ?? "",
+    displayName: incomingProfile?.displayName || existingProfile?.displayName || "",
+    photoURL: incomingProfile?.photoURL ?? existingProfile?.photoURL ?? "",
+    providerId: incomingProfile?.providerId || existingProfile?.providerId || "",
+    isEmailVerified: incomingProfile?.isEmailVerified ?? existingProfile?.isEmailVerified ?? false,
+  };
+
+  prevState.user.details.isSyncEnabled = Boolean(action.payload.userProfile?.isSyncEnabled);
+
+  prevState.user.details.isBackupEnabled = Boolean(action.payload.userProfile?.isBackupEnabled);
 };
 
 export const updateUserPlanDetails = (

@@ -33,7 +33,8 @@ export const useRBAC = () => {
         [RBAC.Role.read]: "viewer",
       };
 
-      return `As a ${roleToDisplayTextMapping[userRole]}, you cannot ${permission} ${entityName}. Contact your workspace admin to update your role.`;
+      const roleLabel = roleToDisplayTextMapping[userRole] ?? "viewer";
+      return `As a ${roleLabel}, you cannot ${permission} ${entityName}. Contact your workspace admin to update your role.`;
     },
     [userRole]
   );

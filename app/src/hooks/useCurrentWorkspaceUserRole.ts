@@ -16,10 +16,25 @@ export const useCurrentWorkspaceUserRole = (): { role: WorkspaceMemberRole | und
     return { role: WorkspaceMemberRole.admin };
   }
 
-  if (activeWorkspace?.workspaceType === WorkspaceType.LOCAL) {
+  // Single-user / local workspaces — creator has full access
+  if (
+    activeWorkspace?.workspaceType === WorkspaceType.LOCAL ||
+    activeWorkspace?.workspaceType === WorkspaceType.LOCAL_STORAGE
+  ) {
     return { role: WorkspaceMemberRole.admin };
   }
 
-  const role = activeWorkspace?.members?.[user?.details?.profile?.uid]?.role;
-  return { role: role };
+  const uid = user?.details?.profile?.uid || window.uid;
+  const role = uid ? activeWorkspace?.members?.[uid]?.role : undefined;
+
+  if (role) {
+    return { role };
+  }
+
+  // Workspace creator/owner should always have admin permissions
+  if (uid && activeWorkspace?.owner === uid) {
+    return { role: WorkspaceMemberRole.admin };
+  }
+
+  return { role: undefined };
 };

@@ -12,15 +12,20 @@ const userNodeListener = (dispatch, uid) => {
         const userDetails = snapshot.val();
         if (userDetails) {
           getUser(uid).then((profile) => {
+            // Always keep uid — RTDB profile is often just { isSyncEnabled }
+            // and must not replace the signed-in identity.
             dispatch(
               globalActions.updateUserProfile({
-                userProfile: profile
-                  ? {
-                      ...(userDetails ?? {}),
-                      displayName: profile.displayName,
-                      isEmailVerified: profile.isVerified || userDetails.isEmailVerified,
-                    }
-                  : userDetails,
+                userProfile: {
+                  uid,
+                  ...(userDetails ?? {}),
+                  ...(profile
+                    ? {
+                        displayName: profile.displayName,
+                        isEmailVerified: profile.isVerified || userDetails.isEmailVerified,
+                      }
+                    : {}),
+                },
               })
             );
           });

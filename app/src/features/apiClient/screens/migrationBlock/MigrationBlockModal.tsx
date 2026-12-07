@@ -33,9 +33,26 @@ interface ContentProps {
   dismissable: boolean;
 }
 
-// Module-level flag survives component remounts within the same page load.
-// Resets on full reload. Used only when `dismissable === true`.
-let hasDismissedThisPageLoad = false;
+// Survives remounts and reloads so closing the modal stays closed.
+const DISMISS_STORAGE_KEY = "rq_api_client_migration_block_dismissed";
+
+function wasDismissed(): boolean {
+  try {
+    return localStorage.getItem(DISMISS_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function persistDismissed(): void {
+  try {
+    localStorage.setItem(DISMISS_STORAGE_KEY, "1");
+  } catch {
+    // Private mode or blocked storage: the in-memory flag below still hides it this session.
+  }
+}
+
+let hasDismissedThisPageLoad = wasDismissed();
 
 const PLATFORM_ICONS: Record<DownloadPlatform, React.ComponentType<{ className?: string }>> = {
   mac_arm: FaApple,
@@ -71,12 +88,9 @@ function openExternalLink(url: string): void {
 export const MigrationBlockModal: React.FC = () => {
   const segment = useMigrationSegment();
   const selectedWorkspaces = useGetAllSelectedWorkspaces();
-  // RQ-4699: the migration block is mandatory. The modal is non-dismissable and
-  // renders for every segment — the per-segment enable flags are no longer
-  // consulted here. The only gate is the container's master kill-switch
-  // (MIGRATION_BLOCK_FLAG), which is also what the makeRequest guard reads, so
-  // the modal and the request block turn on together.
-  const dismissable = false;
+  // The modal can be closed (X, Escape, or clicking the mask). Dismissal is
+  // stored locally so it does not come back on the next visit.
+  const dismissable = true;
   const forceCloudMigration = useFeatureIsOn(MIGRATION_BLOCK_CLOUD_FORCE_FLAG);
 
   if (segment === "local-storage") {
@@ -193,6 +207,7 @@ const LocalStorageBlockModalContent: React.FC<ContentProps> = ({ dismissable }) 
   const handleCancel = useCallback(() => {
     if (!dismissable) return;
     hasDismissedThisPageLoad = true;
+    persistDismissed();
     setIsDismissed(true);
     trackMigrationBlockScreenDismissed({ dismiss_method: "close_button" });
   }, [dismissable]);
@@ -406,6 +421,7 @@ const CloudBlockModalContent: React.FC<ContentProps> = ({ dismissable }) => {
   const handleCancel = useCallback(() => {
     if (!dismissable) return;
     hasDismissedThisPageLoad = true;
+    persistDismissed();
     setIsDismissed(true);
     trackMigrationBlockScreenDismissed({ dismiss_method: "close_button" });
   }, [dismissable]);
@@ -637,6 +653,7 @@ const LocalFsBlockModalContent: React.FC<ContentProps> = ({ dismissable }) => {
   const handleCancel = useCallback(() => {
     if (!dismissable) return;
     hasDismissedThisPageLoad = true;
+    persistDismissed();
     setIsDismissed(true);
     trackMigrationBlockScreenDismissed({ dismiss_method: "close_button" });
   }, [dismissable]);

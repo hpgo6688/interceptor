@@ -95,6 +95,8 @@ export const initExternalMessageListener = () => {
         sendResponse(getNetworkRecordingSummary(message.payload?.targetTabId));
         break;
     }
+
+    return false;
   });
 };
 

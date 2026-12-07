@@ -18,7 +18,7 @@ const NetworkUrlCell: React.FC<Props> = ({ networkEvent }) => {
   useEffect(() => {
     if (!isAjax) {
       setMatchedRule(false);
-      return;
+      return undefined;
     }
 
     const syncMatch = () => {

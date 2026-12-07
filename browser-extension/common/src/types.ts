@@ -59,9 +59,13 @@ export interface UrlSource {
 }
 
 export interface RuleSourceFilter {
-  pageDomains: string[];
-  requestMethod: HttpRequestMethod[];
-  resourceType: ResourceType[];
+  pageUrl?: {
+    operator: SourceOperator;
+    value: string;
+  };
+  pageDomains?: string[];
+  requestMethod?: HttpRequestMethod[];
+  resourceType?: ResourceType[];
   requestPayload?: RequestPayloadFilter;
 }
 
