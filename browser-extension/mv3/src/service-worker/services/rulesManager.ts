@@ -87,11 +87,31 @@ const deleteAllSessionRules = async (): Promise<void> => {
   });
 };
 
+const hostnamesFromUrls = (urls: Array<string | undefined>): string[] => {
+  const hosts = new Set<string>();
+  urls.forEach((url) => {
+    if (!url) return;
+    try {
+      const hostname = new URL(url).hostname;
+      if (hostname) hosts.add(hostname);
+    } catch {
+      // Ignore config values that are not absolute URLs.
+    }
+  });
+  return [...hosts];
+};
+
+const uniqueDomains = (current: string[] | undefined, extra: string[]): string[] => {
+  return Array.from(new Set([...(current ?? []), ...extra.filter(Boolean)]));
+};
+
 const addExtensionRules = async (): Promise<void> => {
   const enabledRules = await getEnabledRules();
   const parsedExtensionRules: (chrome.declarativeNetRequest.Rule & { rqRuleId?: string })[] = [];
 
   const blockedDomains = await getBlockedDomains();
+  // Requests started by the web app itself (rules page, API client) are not plugin traffic.
+  const webAppHosts = hostnamesFromUrls([config.WEB_URL, ...(config.OTHER_WEB_URLS ?? [])]);
 
   enabledRules.forEach((rule) => {
     const extensionRules = rule.extensionRules;
@@ -107,8 +127,14 @@ const addExtensionRules = async (): Promise<void> => {
           );
         }
 
-        extensionRule.condition.excludedInitiatorDomains.push(...blockedDomains);
-        extensionRule.condition.excludedRequestDomains.push(...blockedDomains);
+        extensionRule.condition.excludedInitiatorDomains = uniqueDomains(
+          extensionRule.condition.excludedInitiatorDomains,
+          [...blockedDomains, ...webAppHosts]
+        );
+        extensionRule.condition.excludedRequestDomains = uniqueDomains(
+          extensionRule.condition.excludedRequestDomains,
+          blockedDomains
+        );
 
         const ruleId = parsedExtensionRules.length + 1;
 

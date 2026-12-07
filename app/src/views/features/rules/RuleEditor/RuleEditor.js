@@ -8,11 +8,9 @@ import {
   getAppMode,
   getCurrentlySelectedRuleData,
   getIsCurrentlySelectedRuleHasUnsavedChanges,
-  getIsExtensionEnabled,
   getIsWorkspaceSwitchConfirmationActive,
 } from "store/selectors";
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
-import ExtensionDeactivationMessage from "components/misc/ExtensionDeactivationMessage";
 import EditorHeader from "./components/Header";
 import APP_CONSTANTS from "config/constants";
 import { getModeData } from "components/features/rules/RuleBuilder/actions";
@@ -28,7 +26,6 @@ const RuleEditor = (props) => {
   const location = useLocation();
   const { state } = location;
   const appMode = useSelector(getAppMode);
-  const isExtensionEnabled = useSelector(getIsExtensionEnabled);
   const currentlySelectedRuleData = useSelector(getCurrentlySelectedRuleData);
   const isCurrentlySelectedRuleHasUnsavedChanges = useSelector(getIsCurrentlySelectedRuleHasUnsavedChanges);
   const isWorkspaceSwitchConfirmationActive = useSelector(getIsWorkspaceSwitchConfirmationActive);
@@ -156,16 +153,7 @@ const RuleEditor = (props) => {
     );
   }, [MODE, RULE_TYPE_TO_CREATE, appMode, showEnableRuleTooltip, handleSeeLiveRuleDemoClick, isSampleRule]);
 
-  switch (appMode) {
-    case GLOBAL_CONSTANTS.APP_MODES.EXTENSION:
-      if (!isExtensionEnabled) {
-        return <ExtensionDeactivationMessage />;
-      }
-      return ruleEditor;
-    case GLOBAL_CONSTANTS.APP_MODES.DESKTOP:
-    default:
-      return ruleEditor;
-  }
+  return ruleEditor;
 };
 
 export default RuleEditor;

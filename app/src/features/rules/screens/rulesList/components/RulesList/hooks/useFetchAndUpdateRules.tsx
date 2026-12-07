@@ -33,6 +33,7 @@ const useFetchAndUpdateRules = ({ setIsLoading }: Props) => {
   const dispatch = useDispatch();
 
   useEffect(() => {
+    let cancelled = false;
     Logger.log(
       "DBG: Fetching rules and groups triggered",
       JSON.stringify({ hasIsRulesListHardRefreshPendingChanged, isRulesListRefreshPending })
@@ -41,11 +42,25 @@ const useFetchAndUpdateRules = ({ setIsLoading }: Props) => {
       setIsLoading(true);
     }
 
-    // FIXME: This can be fetched in one call. getRecords([RULE, GROUP]);
-    const groupsPromise = clientRuleStorageService.getRecordsByObjectType(RecordType.GROUP);
-    const rulesPromise = clientRuleStorageService.getRecordsByObjectType(RecordType.RULE);
-    Promise.all([groupsPromise, rulesPromise])
+    const loadRecords = async () => {
+      let lastError: unknown;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          // FIXME: This can be fetched in one call. getRecords([RULE, GROUP]);
+          const groupsPromise = clientRuleStorageService.getRecordsByObjectType(RecordType.GROUP);
+          const rulesPromise = clientRuleStorageService.getRecordsByObjectType(RecordType.RULE);
+          return await Promise.all([groupsPromise, rulesPromise]);
+        } catch (error) {
+          lastError = error;
+          await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+        }
+      }
+      throw lastError;
+    };
+
+    loadRecords()
       .then(async (data) => {
+        if (cancelled) return;
         let groups = data[0] as Group[];
         let rules = data[1] as Rule[];
 
@@ -108,7 +123,12 @@ const useFetchAndUpdateRules = ({ setIsLoading }: Props) => {
       })
       .catch((err) => {
         Logger.error("DBG: Error in fetching rules and groups", err);
+        if (!cancelled) setIsLoading(false);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     dispatch,
     setIsLoading,

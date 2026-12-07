@@ -1,17 +1,13 @@
 import { useMemo, useState } from "react";
-import { useSelector } from "react-redux";
 import { useFetchSharedLists } from "./hooks/useFetchSharedLists";
 import { SharedListsContentHeader } from "./components/SharedListsContentHeader/SharedListsContentHeader";
 import { SharedListsTable } from "./components/SharedListsTable/SharedListsTable";
 import CreateSharedListCTA from "./components/CreateSharedListCTA";
 import SpinnerCard from "components/misc/SpinnerCard";
-import { getIsExtensionEnabled } from "store/selectors";
-import ExtensionDeactivationMessage from "components/misc/ExtensionDeactivationMessage";
 import { SharedList } from "./types";
 import "./sharedLists.scss";
 
 export const SharedLists = () => {
-  const isExtensionEnabled = useSelector(getIsExtensionEnabled);
   const [searchValue, setSearchValue] = useState("");
   const { sharedLists, isSharedListsLoading, triggerForceRender } = useFetchSharedLists();
 
@@ -23,10 +19,6 @@ export const SharedLists = () => {
       );
     }
   }, [sharedLists, searchValue]);
-
-  if (!isExtensionEnabled) {
-    return <ExtensionDeactivationMessage />;
-  }
 
   if (isSharedListsLoading) {
     return <SpinnerCard customLoadingMessage="Loading Shared Lists" />;

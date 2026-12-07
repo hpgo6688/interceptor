@@ -2,21 +2,31 @@ import PSMH from "config/PageScriptMessageHandler";
 import { BaseStorageClient } from "./base";
 import Logger from "lib/logger";
 
+const STORAGE_MESSAGE_TIMEOUT_MS = 4000;
+
+const requestStorage = <T>(message: Record<string, unknown>): Promise<T> => {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      reject(new Error(`Extension storage request timed out: ${String(message.action)}`));
+    }, STORAGE_MESSAGE_TIMEOUT_MS);
+    PSMH.sendMessage(message, (response: T) => {
+      window.clearTimeout(timer);
+      resolve(response);
+    });
+  });
+};
+
 class ExtensionStorageClient extends BaseStorageClient {
   /** get */
   async getStorageObject(key: string): Promise<any> {
     Logger.log("[ExtensionStorageClient] getStorageObject", { key });
-    return new Promise((resolve) => {
-      PSMH.sendMessage({ action: "GET_STORAGE_OBJECT", key }, resolve);
-    });
+    return requestStorage({ action: "GET_STORAGE_OBJECT", key });
   }
 
   /** getAll */
   async getStorageSuperObject(): Promise<Record<string, any>> {
     Logger.log("[ExtensionStorageClient] getStorageSuperObject");
-    return new Promise((resolve) => {
-      PSMH.sendMessage({ action: "GET_STORAGE_SUPER_OBJECT" }, resolve);
-    });
+    return requestStorage({ action: "GET_STORAGE_SUPER_OBJECT" });
   }
 
   /** Save Multiple */

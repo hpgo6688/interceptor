@@ -220,6 +220,7 @@ export const processRecordsArrayIntoObject = (recordsArray) => {
 
 export const parseRemoteRecords = async (appMode, allRemoteRecords = {}) => {
   try {
+    if (allRemoteRecords == null || typeof allRemoteRecords !== "object") return null;
     const remoteRecords = {};
     Object.keys(allRemoteRecords).forEach((key) => {
       if (!isEmpty(allRemoteRecords[key]?.id)) {
@@ -233,7 +234,11 @@ export const parseRemoteRecords = async (appMode, allRemoteRecords = {}) => {
       const syncRuleStatus = getSyncRuleStatus();
       // Get current values from local storage and use them
       const teamUserRuleAllConfigsPath = getTeamUserRuleAllConfigsPath();
-      if (!teamUserRuleAllConfigsPath) return [];
+      // The workspace id can be set before uid is ready. Skipping the personal overlay keeps the
+      // remote rules; returning [] here used to wipe every local rule.
+      if (!teamUserRuleAllConfigsPath) {
+        return processRecordsObjectIntoArray(remoteRecords);
+      }
       const personalRuleConfigs = await getValueAsPromise(teamUserRuleAllConfigsPath);
       for (const objectId in remoteRecords) {
         // Get a copy of user's own value
@@ -288,7 +293,7 @@ export const parseRemoteRecords = async (appMode, allRemoteRecords = {}) => {
     return recordsArr;
   } catch (e) {
     Logger.error(e);
-    return [];
+    return null;
   }
 };
 

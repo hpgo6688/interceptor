@@ -23,7 +23,11 @@ export const useIsExtensionEnabled = () => {
       if (isExtensionManifestVersion3()) {
         if (isFeatureCompatible(FEATURES.EXTENSION_STATUS_NOTIFICATION)) {
           isExtensionEnabled().then((isEnabled) => {
-            dispatch(globalActions.updateIsExtensionEnabled(isEnabled));
+            // A dropped extension message resolves undefined. That is not "paused", and must not
+            // hide the web app's own data.
+            if (typeof isEnabled === "boolean") {
+              dispatch(globalActions.updateIsExtensionEnabled(isEnabled));
+            }
           });
 
           PageScriptMessageHandler.addMessageListener(

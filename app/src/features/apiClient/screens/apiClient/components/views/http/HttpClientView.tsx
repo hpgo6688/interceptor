@@ -3,7 +3,6 @@ import * as Sentry from "@sentry/react";
 import { isExtensionInstalled } from "actions/ExtensionActions";
 import { notification, Select, Space, Tooltip } from "antd";
 import { Conditional } from "components/common/Conditional";
-import ExtensionDeactivationMessage from "components/misc/ExtensionDeactivationMessage";
 import { BottomSheetLayout, useBottomSheetContext } from "componentsV2/BottomSheet";
 import { BottomSheetPlacement, SheetLayout } from "componentsV2/BottomSheet/types";
 import { NativeError } from "errors/NativeError";
@@ -49,7 +48,7 @@ import { trackDesktopAppPromoClicked } from "modules/analytics/events/common/onb
 import { API_CLIENT } from "modules/analytics/events/features/constants";
 import React, { useCallback, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { getAppMode, getIsExtensionEnabled } from "store/selectors";
+import { getAppMode } from "store/selectors";
 import { globalActions } from "store/slices/global/slice";
 import { getUserAuthDetails } from "store/slices/global/user/selectors";
 import { trackRQDesktopLastActivity, trackRQLastActivity } from "utils/AnalyticsUtils";
@@ -111,7 +110,6 @@ const HttpClientView: React.FC<HttpClientViewProps> = ({
 }) => {
   const dispatch = useDispatch();
   const appMode = useSelector(getAppMode);
-  const isExtensionEnabled = useSelector(getIsExtensionEnabled);
   const user = useSelector(getUserAuthDetails);
 
   const [, setDeepLinkState] = useDeepLinkState({ tab: RequestTab.QUERY_PARAMS });
@@ -594,7 +592,7 @@ const HttpClientView: React.FC<HttpClientViewProps> = ({
 
   const enableHotkey = getIsActive();
 
-  return isExtensionEnabled ? (
+  return (
     <div className="api-client-view http-client-view">
       <div className="api-client-header-container">
         <RoleBasedComponent
@@ -753,10 +751,6 @@ const HttpClientView: React.FC<HttpClientViewProps> = ({
           />
         </div>
       </BottomSheetLayout>
-    </div>
-  ) : (
-    <div className="w-full">
-      <ExtensionDeactivationMessage />
     </div>
   );
 };

@@ -78,6 +78,10 @@ class ClientRuleStorageService {
   getRecordsByObjectType = async (objectType: string): Promise<any> => {
     Logger.log("[ClientRuleStorageService] getRecordsByObjectType", objectType);
     const superObject = await clientStorageService.getStorageSuperObject();
+    // undefined means the extension bridge did not answer. An empty store is {}.
+    if (!superObject || typeof superObject !== "object") {
+      throw new Error("Rule storage is not available");
+    }
     const records: any[] = [];
 
     for (let key in superObject) {

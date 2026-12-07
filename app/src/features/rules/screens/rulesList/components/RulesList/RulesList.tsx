@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
+import { Alert } from "antd";
 import RulesTable from "./components/RulesTable/RulesTable";
 import { getAllRecordsMap, getAllRecords } from "store/features/rules/selectors";
 import useFetchAndUpdateRules from "./hooks/useFetchAndUpdateRules";
@@ -12,7 +13,6 @@ import SpinnerColumn from "components/misc/SpinnerColumn";
 import FeatureLimiterBanner from "components/common/FeatureLimiterBanner/featureLimiterBanner";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { isExtensionInstalled, isSafariBrowser } from "actions/ExtensionActions";
-import ExtensionDeactivationMessage from "components/misc/ExtensionDeactivationMessage";
 import InstallExtensionCTA from "components/misc/InstallExtensionCTA";
 import { getFilteredRecords } from "./utils";
 import RulesListContentHeader from "./components/RulesListContentHeader/RulesListContentHeader";
@@ -46,6 +46,17 @@ const RulesList: React.FC<Props> = () => {
 
   const appMode = useSelector(getAppMode);
   const isExtensionEnabled = useSelector(getIsExtensionEnabled);
+  const extensionPaused =
+    appMode === GLOBAL_CONSTANTS.APP_MODES.EXTENSION && isExtensionInstalled() && isExtensionEnabled === false;
+  const pausedNotice = extensionPaused ? (
+    <Alert
+      type="warning"
+      showIcon
+      message="Requestly is paused"
+      description="Request interception is paused. This page still loads and edits your rules."
+      style={{ margin: "12px 16px 0" }}
+    />
+  ) : null;
 
   if (appMode === GLOBAL_CONSTANTS.APP_MODES.DESKTOP || appMode === GLOBAL_CONSTANTS.APP_MODES.EXTENSION) {
     if (appMode === GLOBAL_CONSTANTS.APP_MODES.EXTENSION) {
@@ -59,13 +70,12 @@ const RulesList: React.FC<Props> = () => {
             eventPage="rules_page"
           />
         );
-      } else if (!isExtensionEnabled) {
-        return <ExtensionDeactivationMessage />;
       }
     }
     return (
       <>
-        {isLoading || isRuleListLoading ? (
+        {pausedNotice}
+        {(isLoading || isRuleListLoading) && !(allRecords?.length > 0) ? (
           <>
             <br /> <SpinnerColumn message="Getting your rules ready" skeletonType="list" />
           </>

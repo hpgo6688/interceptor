@@ -97,6 +97,7 @@ export const initMessageHandler = () => {
         // Check whether it is a response to invoke callback or a request to perform an action
         if (typeof event.data.response !== "undefined") {
           invokeCallback(event);
+          return;
         }
 
         switch (event.data.action) {

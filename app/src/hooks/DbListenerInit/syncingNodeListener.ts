@@ -163,7 +163,15 @@ export const doSync = async (
   let consistencyCheckPassed: boolean =
     (syncTarget === "teamSync" && lastSyncTarget === team_id) || (syncTarget === "sync" && lastSyncTarget === uid);
 
-  let allSyncedRecords: Record<string, any>[] = await parseRemoteRecords(appMode, updatedBackendRecords);
+  let allSyncedRecords: Record<string, any>[] | null = await parseRemoteRecords(appMode, updatedBackendRecords);
+
+  // null means the cloud read failed or the node is missing. Keep the rules already stored locally.
+  if (!Array.isArray(allSyncedRecords)) {
+    window.isFirstSyncComplete = true;
+    dispatch(globalActions.updateRefreshPendingStatus({ type: "rules" }));
+    dispatch(globalActions.updateIsRulesListLoading(false));
+    return;
+  }
 
   if (!consistencyCheckPassed) {
     // Merge records
@@ -352,6 +360,51 @@ export function getSyncTarget(currentlyActiveWorkspaceId?: string): "teamSync" |
  *
  * @returns {Function[]} An array of unsubscribe functions to call when you're done listening.
  */
+const finishRulesLoad = (dispatch: Dispatch) => {
+  window.isFirstSyncComplete = true;
+  dispatch(globalActions.updateRefreshPendingStatus({ type: "rules" }));
+  dispatch(globalActions.updateIsRulesListLoading(false));
+};
+
+const readSyncedRecords = async (
+  dispatch: Dispatch,
+  snap: Snapshot,
+  args: {
+    uid: string;
+    team_id: string;
+    appMode: "EXTENSION" | "DESKTOP";
+    isSyncEnabled: boolean;
+    latestBackendRecords?: Record<string, any>;
+  },
+  invoke: (payload: {
+    dispatch: Dispatch;
+    latestBackendRecords?: Record<string, any>;
+    uid: string;
+    team_id: string;
+    appMode: "EXTENSION" | "DESKTOP";
+    isSyncEnabled: boolean;
+  }) => Promise<void>
+) => {
+  try {
+    const records = snap ? decompressRecords(snap.val()) : args.latestBackendRecords;
+    if (records == null && snap) {
+      finishRulesLoad(dispatch);
+      return;
+    }
+    await invoke({
+      dispatch,
+      latestBackendRecords: records ?? undefined,
+      uid: args.uid,
+      team_id: args.team_id,
+      appMode: args.appMode,
+      isSyncEnabled: args.isSyncEnabled,
+    });
+  } catch (error) {
+    Logger.log("Rules sync failed", error);
+    finishRulesLoad(dispatch);
+  }
+};
+
 const syncingNodeListener = (
   dispatch: Dispatch,
   uid: string,
@@ -371,14 +424,7 @@ const syncingNodeListener = (
       // Listen to only records
       return [
         onValue(syncNodeRef, async (snap: Snapshot) => {
-          await invokeSyncingIfRequired({
-            dispatch,
-            latestBackendRecords: decompressRecords(snap.val()),
-            uid,
-            team_id,
-            appMode,
-            isSyncEnabled,
-          });
+          await readSyncedRecords(dispatch, snap, { uid, team_id, appMode, isSyncEnabled }, invokeSyncingIfRequired);
         }),
       ];
     }
@@ -387,14 +433,12 @@ const syncingNodeListener = (
       // Listen to records node & rulesConfig node
       const listeners: Function[] = [
         onValue(syncNodeRef, async (snap: Snapshot) => {
-          await callInvokeSyncingIfRequiredIfNotCalledRecently({
+          await readSyncedRecords(
             dispatch,
-            latestBackendRecords: decompressRecords(snap.val()),
-            uid,
-            team_id,
-            appMode,
-            isSyncEnabled,
-          });
+            snap,
+            { uid, team_id, appMode, isSyncEnabled },
+            callInvokeSyncingIfRequiredIfNotCalledRecently
+          );
         }),
       ];
 
@@ -403,13 +447,18 @@ const syncingNodeListener = (
         const rulesConfigRef: NodeRef = getNodeRef(rulesConfigPath);
         listeners.push(
           onValue(rulesConfigRef, async () => {
-            await callInvokeSyncingIfRequiredIfNotCalledRecently({
-              dispatch,
-              uid,
-              team_id,
-              appMode,
-              isSyncEnabled,
-            });
+            try {
+              await callInvokeSyncingIfRequiredIfNotCalledRecently({
+                dispatch,
+                uid,
+                team_id,
+                appMode,
+                isSyncEnabled,
+              });
+            } catch (error) {
+              Logger.log("Rules sync failed", error);
+              finishRulesLoad(dispatch);
+            }
           })
         );
       }

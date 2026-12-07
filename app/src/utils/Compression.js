@@ -73,6 +73,7 @@ function decompressRecord(record) {
 }
 
 export function decompressRecords(recordsMap) {
+  if (recordsMap == null || typeof recordsMap !== "object") return null;
   const decompressedRecordsMap = {};
   for (const recordId in recordsMap) {
     decompressedRecordsMap[recordId] = decompressRecord(recordsMap[recordId]);
