@@ -43,10 +43,13 @@
   line-height: 14.06px;
 }
 
-.popup-header-workspace-details > .ant-typography,
-.popup-header-workspace-details > span > .ant-typography {
+.popup-header-workspace-name.ant-typography {
   max-width: 18ch;
   display: inline-block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-default);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

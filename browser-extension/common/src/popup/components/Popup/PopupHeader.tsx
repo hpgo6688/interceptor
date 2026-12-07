@@ -34,7 +34,9 @@ const PopupHeader: React.FC<PopupHeaderProps> = ({ isExtensionEnabled, handleTog
         <img className="product-logo" src="/resources/images/48x48.png" />
         <div className="popup-header-workspace-details">
           <Tooltip title={workspaceLabel} placement="bottomLeft">
-            <Typography.Text>{workspaceLabel}</Typography.Text>
+            <Typography.Text strong className="popup-header-workspace-name">
+              {workspaceLabel}
+            </Typography.Text>
           </Tooltip>
           {isSignedIn ? (
             <div className="popup-header-workspace-meta">
