@@ -13,7 +13,7 @@
 }
 
 .popup-header {
-  height: 48px;
+  min-height: 48px;
   padding: 8px 12px;
   display: flex;
   align-items: center;
@@ -25,6 +25,12 @@
   display: flex;
   align-items: center;
   column-gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.popup-header-actions {
+  flex-shrink: 0;
 }
 
 .popup-header-workspace-details {
@@ -37,9 +43,26 @@
   line-height: 14.06px;
 }
 
-.popup-header-workspace-details > .ant-typography {
-  max-width: 20ch;
+.popup-header-workspace-details > .ant-typography,
+.popup-header-workspace-details > span > .ant-typography {
+  max-width: 18ch;
   display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.popup-header-workspace-meta {
+  display: flex;
+  align-items: center;
+  column-gap: 6px;
+  max-width: 22ch;
+}
+
+.popup-header-workspace-meta .ant-typography {
+  max-width: 12ch;
+  font-size: 12px;
+  line-height: 14px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

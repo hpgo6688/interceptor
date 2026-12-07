@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import { Button, Col, Row, Switch, Typography, Tooltip } from "antd";
 import config from "../../../config";
 import { EVENT, sendEvent } from "../../events";
+import { useExtensionSession } from "./useExtensionSession";
 
 interface PopupHeaderProps {
   isExtensionEnabled: boolean;
@@ -9,18 +10,48 @@ interface PopupHeaderProps {
 }
 
 const PopupHeader: React.FC<PopupHeaderProps> = ({ isExtensionEnabled, handleToggleExtensionStatus }) => {
-  const onOpenAppButtonClick = useCallback(() => {
-    window.open(`${config.WEB_URL}?source=popup`, "_blank");
-    sendEvent(EVENT.OPEN_APP_CLICKED);
+  const session = useExtensionSession();
+  const isSignedIn = !!session?.loggedIn;
+  const workspaceLabel = isSignedIn ? session.workspaceName || "Private Workspace" : "Local rules";
+  const accountLabel = session?.displayName || "Signed in";
+
+  const openApp = useCallback((path = "") => {
+    window.open(`${config.WEB_URL}${path}${path.includes("?") ? "&" : "?"}source=popup`, "_blank");
+    sendEvent(EVENT.OPEN_APP_CLICKED, { target: path || "home" });
   }, []);
+
+  const onOpenAppButtonClick = useCallback(() => {
+    openApp();
+  }, [openApp]);
+
+  const onSignInClick = useCallback(() => {
+    openApp("/signin");
+  }, [openApp]);
 
   return (
     <div className="popup-header">
       <div className="popup-header-workspace-section">
         <img className="product-logo" src="/resources/images/48x48.png" />
+        <div className="popup-header-workspace-details">
+          <Tooltip title={workspaceLabel} placement="bottomLeft">
+            <Typography.Text>{workspaceLabel}</Typography.Text>
+          </Tooltip>
+          {isSignedIn ? (
+            <div className="popup-header-workspace-meta">
+              <Typography.Text className="text-gray">{accountLabel}</Typography.Text>
+              <Button type="link" className="popup-header-workspace-switch-btn" onClick={onOpenAppButtonClick}>
+                Switch
+              </Button>
+            </div>
+          ) : (
+            <Button type="link" className="popup-header-workspace-switch-btn" onClick={onSignInClick}>
+              Sign in
+            </Button>
+          )}
+        </div>
       </div>
 
-      <Row align="middle" gutter={16}>
+      <Row align="middle" gutter={16} className="popup-header-actions">
         <Col>
           <Row align="middle">
             <Tooltip

@@ -127,6 +127,9 @@ export const STORAGE_KEYS = {
   IMPLICIT_RULE_TESTING_WIDGET_CONFIG: "implicit_rule_testing_widget_config",
   BLOCKED_DOMAINS: "blocked_domains",
   POPUP_CONFIG: "popup_config",
+  // Account and workspace shown in the popup. The web app writes this.
+  // Must match APP_CONSTANTS.SESSION_CONTEXT in app/src/config/constants/index.js.
+  SESSION_CONTEXT: "rq_session_context",
 };
 
 export const LINKS = {

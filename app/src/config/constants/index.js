@@ -35,6 +35,9 @@ APP_CONSTANTS.LAST_UPDATED_TS = "last-updated-ts";
 
 APP_CONSTANTS.RQ_SETTINGS = "rq_settings";
 APP_CONSTANTS.MIGRATED_HEADER_RULES_TO_V2 = "migrated-header-rules-to-v2";
+// Written into extension storage for the popup. Must match STORAGE_KEYS.SESSION_CONTEXT
+// in browser-extension/common/src/constants.ts.
+APP_CONSTANTS.SESSION_CONTEXT = "rq_session_context";
 
 /** EXTERNAL LINKS */
 APP_CONSTANTS.LINKS = LINKS;

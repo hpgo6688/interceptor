@@ -1,5 +1,5 @@
 import config from "common/config";
-import { APP_MESSAGES, EXTENSION_MESSAGES, STORAGE_TYPE } from "common/constants";
+import { APP_MESSAGES, EXTENSION_MESSAGES, STORAGE_KEYS, STORAGE_TYPE } from "common/constants";
 import { clearAllRecords, getAllRecords, getRecord, getSuperObject, removeRecord, saveObject } from "common/storage";
 import { isAppURL } from "../../utils";
 import { getVariable, setVariable, Variable } from "../../service-worker/variable";
@@ -73,10 +73,16 @@ const sendResponse = (originalEventData: ContentScriptMessage, response?: unknow
 
 const clearAllRecordsExpectExtensionEnabledVariable = async () => {
   const isExtensionEnabled = await getVariable<boolean>(Variable.IS_EXTENSION_ENABLED);
+  // Workspace switches clear storage before the app writes the new session.
+  // Keep the previous snapshot so the popup does not flash back to local rules.
+  const sessionContext = await getRecord(STORAGE_KEYS.SESSION_CONTEXT);
 
   await clearAllRecords();
   if (isExtensionEnabled !== undefined) {
     await setVariable(Variable.IS_EXTENSION_ENABLED, isExtensionEnabled);
+  }
+  if (sessionContext !== undefined) {
+    await saveObject({ [STORAGE_KEYS.SESSION_CONTEXT]: sessionContext });
   }
 };
 
