@@ -19,6 +19,7 @@ import { httpsCallable, getFunctions } from "services/backend/functions";
 import { globalActions } from "store/slices/global/slice";
 import Logger from "lib/logger";
 import { PlanExpiredBanner } from "componentsV2/banners/PlanExpiredBanner";
+import { LoggedOutBanner } from "componentsV2/banners/LoggedOutBanner/LoggedOutBanner";
 import { getShouldShowDesktopConnected, useDesktopAppConnection } from "hooks/useDesktopAppConnection";
 import "./DashboardLayout.scss";
 import { ConnectedToDesktopView } from "./ConnectedToDesktopView/ConnectedToDesktopView";
@@ -93,6 +94,7 @@ const DashboardLayout = () => {
     <>
       <AppNotificationBanner />
       <PlanExpiredBanner />
+      <LoggedOutBanner />
 
       <div className={`app-layout app-dashboard-layout  ${isReadRole ? "read-role" : ""}`}>
         {isAppHeaderVisible && (

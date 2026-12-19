@@ -11,4 +11,6 @@ export const LOCAL_AUTH_URL = (rawUrl ?? "").trim().replace(/\/+$/, "");
 export const isLocalAuthEnabled = (): boolean => LOCAL_AUTH_URL.length > 0;
 
 export const LOCAL_AUTH_TOKEN_KEY = "rq_local_auth_token";
+export const LOCAL_AUTH_REMEMBERED_KEY = "rq_local_auth_remembered";
+export const LOCAL_AUTH_AUTO_LOGIN_KEY = "rq_local_auth_auto_login";
 export const LOCAL_AUTH_PROVIDER_ID = "local";

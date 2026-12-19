@@ -1,9 +1,15 @@
 import { Dispatch } from "@reduxjs/toolkit";
 import { globalActions } from "store/slices/global/slice";
 import Logger from "lib/logger";
-import { LocalAuthSession, LocalAuthUser, LocalAuthError, fetchCurrentUser } from "./api";
+import { LocalAuthSession, LocalAuthUser, LocalAuthError, fetchCurrentUser, loginWithUsername } from "./api";
 import { LOCAL_AUTH_PROVIDER_ID, LOCAL_AUTH_TOKEN_KEY, isLocalAuthEnabled } from "./config";
 import { resetRealtimeConnections } from "services/backend/realtime";
+import {
+  clearRememberedCredentials,
+  disableRememberedAutoLogin,
+  getRememberedCredentials,
+  isRememberedAutoLoginEnabled,
+} from "./rememberedCredentials";
 
 let currentUser: LocalAuthUser | null = null;
 const listeners = new Set<(user: LocalAuthUser | null) => void>();
@@ -104,9 +110,41 @@ export const restoreLocalSession = async (dispatch: Dispatch): Promise<boolean> 
   }
 };
 
+/**
+ * Signs in with remembered username/password when the previous session is gone.
+ * Skipped after an explicit sign-out so logout is not immediately undone.
+ */
+export const autoLoginWithRememberedCredentials = async (dispatch: Dispatch): Promise<boolean> => {
+  if (!isLocalAuthEnabled() || !isRememberedAutoLoginEnabled()) return false;
+
+  const credentials = getRememberedCredentials();
+  if (!credentials) return false;
+
+  try {
+    const session = await loginWithUsername(credentials.username, credentials.password);
+    startLocalSession(dispatch, session);
+    return true;
+  } catch (e) {
+    if (e instanceof LocalAuthError && (e.status === 401 || e.code === "INVALID_CREDENTIALS")) {
+      clearRememberedCredentials();
+    } else {
+      Logger.log("[LocalAuth] Could not auto-login with remembered credentials", e);
+    }
+    return false;
+  }
+};
+
+/** Restores the stored token, then falls back to remembered credentials. */
+export const restoreLocalSessionOrAutoLogin = async (dispatch: Dispatch): Promise<boolean> => {
+  if (await restoreLocalSession(dispatch)) return true;
+  return autoLoginWithRememberedCredentials(dispatch);
+};
+
 /** Forgets the local session without touching redux. */
 export const clearLocalSession = () => {
   clearLocalAuthToken();
+  // Keep remembered credentials for the login form, but do not sign the user back in.
+  disableRememberedAutoLogin();
   setCurrentUser(null);
   window.uid = undefined;
   window.isSyncEnabled = undefined;

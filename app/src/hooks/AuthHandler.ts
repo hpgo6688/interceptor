@@ -12,7 +12,7 @@ import APP_CONSTANTS from "config/constants";
 import { getUser } from "backend/user/getUser";
 import { getAndUpdateInstallationDate } from "utils/Misc";
 import moment from "moment";
-import { LocalAuthUser, onLocalAuthStateChanged, restoreLocalSession } from "features/localAuth";
+import { LocalAuthUser, onLocalAuthStateChanged, restoreLocalSessionOrAutoLogin } from "features/localAuth";
 
 const TRACKING = APP_CONSTANTS.GA_EVENTS;
 let hasAuthHandlerBeenSet = false;
@@ -111,8 +111,8 @@ const AuthHandler: React.FC<{}> = () => {
         await loadAccount(user);
         return;
       }
-      // No account in memory yet: try the stored session before reporting logged-out.
-      if (await restoreLocalSession(dispatch)) return;
+      // No account in memory yet: try the stored session, then remembered credentials.
+      if (await restoreLocalSessionOrAutoLogin(dispatch)) return;
       logOut();
     });
   }, [dispatch, appMode, onboardingFullName]);

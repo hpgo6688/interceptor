@@ -1,10 +1,17 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
+import { Checkbox } from "antd";
 import { RQButton } from "lib/design-system-v2/components";
 import { AuthFormInput } from "features/onboarding/screens/auth/components/RQAuthCard/components/AuthFormInput/AuthFormInput";
 import { toast } from "utils/Toast";
 import { LocalAuthError, loginWithUsername, registerWithUsername } from "./api";
+import {
+  clearRememberedCredentials,
+  getRememberedCredentials,
+  saveRememberedCredentials,
+} from "./rememberedCredentials";
 import { startLocalSession } from "./session";
+import "./localAuthCard.scss";
 
 type Mode = "login" | "register";
 
@@ -42,9 +49,18 @@ export const LocalAuthCard: React.FC<LocalAuthCardProps> = ({ defaultMode = "log
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [rememberPassword, setRememberPassword] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
   const isRegister = mode === "register";
+
+  useEffect(() => {
+    const saved = getRememberedCredentials();
+    if (!saved) return;
+    setUsername(saved.username);
+    setPassword(saved.password);
+    setRememberPassword(true);
+  }, []);
 
   const handleSubmit = useCallback(async () => {
     const name = username.trim();
@@ -72,6 +88,11 @@ export const LocalAuthCard: React.FC<LocalAuthCardProps> = ({ defaultMode = "log
       const session = isRegister
         ? await registerWithUsername(name, password)
         : await loginWithUsername(name, password);
+      if (rememberPassword) {
+        saveRememberedCredentials(name, password);
+      } else {
+        clearRememberedCredentials();
+      }
       startLocalSession(dispatch, session);
       toast.success(isRegister ? "Account created" : `Welcome back, ${session.user.displayName}`);
       onSuccess();
@@ -80,7 +101,7 @@ export const LocalAuthCard: React.FC<LocalAuthCardProps> = ({ defaultMode = "log
     } finally {
       setIsLoading(false);
     }
-  }, [username, password, confirmPassword, isRegister, dispatch, onSuccess]);
+  }, [username, password, confirmPassword, isRegister, rememberPassword, dispatch, onSuccess]);
 
   const switchMode = () => {
     setMode(isRegister ? "login" : "register");
@@ -126,6 +147,11 @@ export const LocalAuthCard: React.FC<LocalAuthCardProps> = ({ defaultMode = "log
           />
         </div>
       )}
+      <div className="local-auth-remember">
+        <Checkbox checked={rememberPassword} onChange={(e) => setRememberPassword(e.target.checked)}>
+          Remember password and sign in automatically
+        </Checkbox>
+      </div>
       <RQButton
         loading={isLoading}
         disabled={!username || !password}

@@ -1,0 +1,20 @@
+.logged-out-banner + .app-layout {
+  height: calc(100vh - 40px);
+}
+
+.logged-out-banner {
+  position: relative;
+  min-height: 40px;
+  padding: 8px 2rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  background: var(--requestly-color-warning-dark, #5c3b00);
+  color: var(--requestly-color-text-default, #fff);
+
+  &-text {
+    font-size: var(--requestly-font-size-sm, 13px);
+    font-weight: 500;
+  }
+}
