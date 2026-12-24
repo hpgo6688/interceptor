@@ -18,7 +18,28 @@
 }
 
 .editor-title-name .editor-title-name-wrapper {
-  width: 100%;
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.editor-title-sync-name-btn-wrapper {
+  display: inline-flex;
+  align-items: center;
+}
+
+.editor-title-name .editor-title-sync-name-btn.ant-btn {
+  color: var(--requestly-color-text-subtle, #86868b);
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+}
+
+.editor-title-name .editor-title-sync-name-btn.ant-btn:hover,
+.editor-title-name .editor-title-sync-name-btn.ant-btn:focus {
+  color: var(--requestly-color-text-default, #fff);
+  background: transparent;
 }
 
 .editor-title-container .editor-title-name {

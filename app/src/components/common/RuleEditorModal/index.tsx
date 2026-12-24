@@ -31,6 +31,7 @@ import ShareRuleButton from "views/features/rules/RuleEditor/components/Header/A
 import { RoleBasedComponent, useRBAC } from "features/rbac";
 import "./RuleEditorModal.css";
 import clientRuleStorageService from "services/clientStorageService/features/rule";
+import { getRuleUrlForName } from "utils/rules/getRuleUrlForName";
 
 enum EditorMode {
   EDIT = "edit",
@@ -239,6 +240,8 @@ const RuleEditorModal: React.FC<props> = ({ isOpen, handleModalClose, analyticEv
                 description={currentlySelectedRuleData?.description ?? ""}
                 descriptionChangeCallback={(description) => handleRuleTitleChange("description", description)}
                 descriptionPlaceholder="Add description (optional)"
+                syncNameFromUrl={getRuleUrlForName(currentlySelectedRuleData)}
+                syncNameTooltip="Sync URL to rule name"
               />
 
               <RoleBasedComponent resource="http_rule" permission="create">

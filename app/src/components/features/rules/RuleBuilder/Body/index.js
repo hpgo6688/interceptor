@@ -10,6 +10,7 @@ import { RQEditorTitle } from "lib/design-system/components/RQEditorTitle";
 import { onChangeHandler } from "./actions";
 import RuleInfoBanner from "./RuleInfoBanner";
 import { useRBAC } from "features/rbac";
+import { getRuleUrlForName } from "utils/rules/getRuleUrlForName";
 import "./RuleBuilderBody.css";
 
 const Body = ({ mode, showDocs, currentlySelectedRuleData, currentlySelectedRuleConfig }) => {
@@ -56,6 +57,8 @@ const Body = ({ mode, showDocs, currentlySelectedRuleData, currentlySelectedRule
             descriptionPlaceholder="Add description (optional)"
             description={currentlySelectedRuleData.description}
             descriptionChangeCallback={handleDescriptionChange}
+            syncNameFromUrl={getRuleUrlForName(currentlySelectedRuleData)}
+            syncNameTooltip="Sync URL to rule name"
           />
         )}
       </div>
