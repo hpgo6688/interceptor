@@ -1,0 +1,218 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Backend: watch",
+      "detail": "Go local-auth-server with Air reload on :8787",
+      "type": "shell",
+      "command": "make",
+      "args": ["watch"],
+      "options": {
+        "cwd": "${workspaceFolder}/local-auth-server"
+      },
+      "isBackground": true,
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "problemMatcher": {
+        "owner": "go",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "local-auth-server listening|Listening and serving HTTP"
+        }
+      },
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "dedicated",
+        "group": "start-all",
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "App: start",
+      "detail": "Vite web app + shared watch on :41237",
+      "type": "shell",
+      "command": "npm",
+      "args": ["start"],
+      "options": {
+        "cwd": "${workspaceFolder}/app"
+      },
+      "isBackground": true,
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Local:.*41237|ready in"
+        }
+      },
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "dedicated",
+        "group": "start-all",
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Extension: config local",
+      "detail": "Generate chrome + local extension config",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "config"],
+      "options": {
+        "cwd": "${workspaceFolder}/browser-extension/mv3",
+        "env": {
+          "BROWSER": "chrome",
+          "ENV": "local"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "dedicated",
+        "group": "start-all",
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Extension: build",
+      "detail": "One-shot build of common + mv3 into dist",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "build"],
+      "options": {
+        "cwd": "${workspaceFolder}/browser-extension/mv3"
+      },
+      "dependsOn": ["Extension: config local"],
+      "problemMatcher": [],
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "dedicated",
+        "group": "start-all",
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Extension: common watch",
+      "detail": "Watch shared extension UI / DevTools panel",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "watch"],
+      "options": {
+        "cwd": "${workspaceFolder}/browser-extension/common"
+      },
+      "isBackground": true,
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "problemMatcher": {
+        "owner": "rollup",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "created .* in|waiting for changes"
+        }
+      },
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "dedicated",
+        "group": "start-all",
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Extension: mv3 watch",
+      "detail": "Watch MV3 service worker, content scripts, page scripts",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "watch"],
+      "options": {
+        "cwd": "${workspaceFolder}/browser-extension/mv3"
+      },
+      "isBackground": true,
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "problemMatcher": {
+        "owner": "rollup",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "created .* in|waiting for changes"
+        }
+      },
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "dedicated",
+        "group": "start-all",
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Extension: watch all",
+      "detail": "Config, first build, then common + mv3 watch",
+      "dependsOn": [
+        "Extension: build",
+        "Extension: common watch",
+        "Extension: mv3 watch"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent"
+      }
+    },
+    {
+      "label": "Start All",
+      "detail": "Backend + web app + extension watches",
+      "dependsOn": [
+        "Backend: watch",
+        "App: start",
+        "Extension: watch all"
+      ],
+      "dependsOrder": "parallel",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent"
+      }
+    }
+  ]
+}
