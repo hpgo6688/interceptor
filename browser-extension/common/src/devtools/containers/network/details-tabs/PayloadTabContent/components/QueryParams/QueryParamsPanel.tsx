@@ -3,7 +3,7 @@ import { Button, Collapse, Space, Typography } from "antd";
 import React, { useCallback } from "react";
 import { SourceKey, SourceOperator } from "../../../../../../../types";
 import { RQNetworkEvent, NetworkRequestQueryParam, RuleEditorUrlFragment } from "../../../../../../types";
-import { createRule, generateRuleName, getBaseUrl } from "../../../../../../utils";
+import { createRule, getBaseUrl, getRuleNameFromUrl } from "../../../../../../utils";
 import IconButton from "../../../../../../components/IconButton/IconButton";
 import { PropertyRow } from "@requestly-ui/resource-table";
 
@@ -63,7 +63,7 @@ const QueryParamsPanel: React.FC<Props> = ({ networkEvent }) => {
             value: "",
           },
         ];
-        rule.name = generateRuleName("Add query param");
+        rule.name = getRuleNameFromUrl(baseUrl);
         rule.description = `Add query param to ${baseUrl}`;
       },
       'input[data-selectionid="query-param-name"]' //TODO
@@ -90,7 +90,7 @@ const QueryParamsPanel: React.FC<Props> = ({ networkEvent }) => {
               value: queryParam.value,
             },
           ];
-          rule.name = generateRuleName("Override query param");
+          rule.name = getRuleNameFromUrl(baseUrl);
           rule.description = `Override query param ${queryParam.name} in ${baseUrl}`;
         },
         'input[data-selectionid="query-param-value"]' //TODO
@@ -115,7 +115,7 @@ const QueryParamsPanel: React.FC<Props> = ({ networkEvent }) => {
             param: queryParam.name,
           },
         ];
-        rule.name = generateRuleName("Remove query param");
+        rule.name = getRuleNameFromUrl(baseUrl);
         rule.description = `Remove query param ${queryParam.name} from ${baseUrl}`;
       });
     },
@@ -136,7 +136,7 @@ const QueryParamsPanel: React.FC<Props> = ({ networkEvent }) => {
           type: QueryParamModification.REMOVE_ALL,
         },
       ];
-      rule.name = generateRuleName("Remove all query params");
+      rule.name = getRuleNameFromUrl(baseUrl);
       rule.description = `Remove all query params from ${baseUrl}`;
     });
   }, [networkEvent]);

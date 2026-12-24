@@ -65,9 +65,9 @@ export const getCurrentColorScheme = (): ColorScheme => {
   return window.matchMedia("(prefers-color-scheme: dark)")?.matches ? ColorScheme.DARK : ColorScheme.LIGHT;
 };
 
-export const generateRuleName = (modification: string) => {
-  const words = modification.split(" ").map((word) => word.toLowerCase());
-  return [...words, Date.now()].join("-");
+/** Use the request/page URL as the default rule name when creating from DevTools. */
+export const getRuleNameFromUrl = (url: string): string => {
+  return (url || "").trim();
 };
 
 /** Human-readable Response rule title for DevTools saves (does not affect rule id). */

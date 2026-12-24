@@ -13,9 +13,11 @@ import { submitAttrUtil, trackRQLastActivity } from "../../../../../../../../uti
 import { saveRule, validateSyntaxInRule } from "../actions";
 import {
   getModeData,
+  setCurrentlySelectedRule,
   setIsCurrentlySelectedRuleHasUnsavedChanges,
 } from "../../../../../../../../components/features/rules/RuleBuilder/actions";
 import { validateRule } from "./actions";
+import { applyUrlAsRuleNameIfEmpty } from "utils/rules/getRuleUrlForName";
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
 import APP_CONSTANTS from "../../../../../../../../config/constants";
 import { redirectToRuleEditor } from "utils/RedirectionUtils";
@@ -154,11 +156,16 @@ const CreateRuleButton = ({
     const currentOwner = user?.details?.profile?.uid || null;
     const lastModifiedBy = user?.details?.profile?.uid || null;
 
+    const ruleDataWithName = applyUrlAsRuleNameIfEmpty(currentlySelectedRuleData);
+    if (ruleDataWithName !== currentlySelectedRuleData) {
+      setCurrentlySelectedRule(dispatch, ruleDataWithName, false);
+    }
+
     //Validation
-    const ruleValidation = validateRule(currentlySelectedRuleData, dispatch, appMode);
+    const ruleValidation = validateRule(ruleDataWithName, dispatch, appMode);
 
     //Syntactic Validation
-    const finalRuleData = await validateSyntaxInRule(dispatch, { ...currentlySelectedRuleData });
+    const finalRuleData = await validateSyntaxInRule(dispatch, { ...ruleDataWithName });
 
     if (!finalRuleData) {
       return;

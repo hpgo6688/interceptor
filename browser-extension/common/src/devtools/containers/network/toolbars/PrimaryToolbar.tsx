@@ -4,7 +4,7 @@ import React, { useCallback } from "react";
 import UserAgentRuleIcon from "../../../../../resources/icons/rule-icons/useragent.svg";
 import CodeIcon from "../../../../../resources/icons/code.svg";
 import CSSIcon from "../../../../../resources/icons/css.svg";
-import { createRule, generateRuleName, getHostFromUrl, getPageOrigin } from "../../../utils";
+import { createRule, getHostFromUrl, getPageOrigin, getRuleNameFromUrl } from "../../../utils";
 import { GroupDomainSource, NetworkSettings, RuleEditorUrlFragment } from "../../../types";
 import { ScriptCodeType, ScriptRulePair, ScriptType, SourceKey, SourceOperator } from "../../../../types";
 
@@ -82,7 +82,7 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
             value: 'console.log("Hello World");',
           },
         ];
-        rule.name = generateRuleName("Add JS");
+        rule.name = getRuleNameFromUrl(pageOrigin);
         rule.description = `Add JS on ${getHostFromUrl(pageOrigin)}`;
       },
       ".code-editor textarea"
@@ -109,7 +109,7 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
             value: "body {\n\tbackground-color: #fff;\n}",
           },
         ];
-        rule.name = generateRuleName("Add CSS");
+        rule.name = getRuleNameFromUrl(pageOrigin);
         rule.description = `Add CSS on ${getHostFromUrl(pageOrigin)}`;
       },
       ".code-editor textarea"
@@ -133,7 +133,7 @@ const PrimaryToolbar: React.FC<Props> = ({ clearEvents, settings, onSettingsChan
         ];
         // @ts-ignore
         rulePair.envType = "device";
-        rule.name = generateRuleName("Emulate device");
+        rule.name = getRuleNameFromUrl(pageOrigin);
         rule.description = `Emulate device on ${getHostFromUrl(pageOrigin)}`;
       },
       '[data-selectionid="device-selector"] input'

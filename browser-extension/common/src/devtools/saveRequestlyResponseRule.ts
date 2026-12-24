@@ -3,7 +3,7 @@ import { getGroups, getRule } from "../rulesStore";
 import { saveRecord } from "../storage";
 import { Group, ObjectType, Rule, RuleType, SourceKey, SourceOperator, Status } from "../types";
 import { generateUUID, updateLastUpdatedTS } from "../utils";
-import { generateReadableResponseRuleTitle, generateRuleName, getBaseUrl, getHostFromUrl } from "./utils";
+import { generateReadableResponseRuleTitle, getBaseUrl, getHostFromUrl } from "./utils";
 
 type ResponsePair = {
   id?: string;
@@ -121,12 +121,19 @@ const createResponseRule = async (input: SaveRequestlyResponseInput): Promise<Ru
     },
   };
 
+  let defaultRuleName = (input.requestUrl || "").trim();
+  try {
+    defaultRuleName = getBaseUrl(input.requestUrl) || defaultRuleName;
+  } catch {
+    // Keep the raw request URL when it cannot be parsed.
+  }
+
   const ruleName = input.readableRuleTitle
     ? generateReadableResponseRuleTitle(input.requestUrl, {
         graphQLOperationName: input.graphQLOperationName,
         method: input.requestMethod,
       })
-    : generateRuleName("Modify Response Body");
+    : defaultRuleName;
 
   const now = Date.now();
   const rule: Rule = {

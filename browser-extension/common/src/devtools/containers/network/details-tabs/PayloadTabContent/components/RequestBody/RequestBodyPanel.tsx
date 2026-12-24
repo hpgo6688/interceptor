@@ -6,8 +6,8 @@ import { CaretRightOutlined, EditOutlined } from "@ant-design/icons";
 import RequestBody from "./RequestBody";
 import {
   createRule,
-  generateRuleName,
   getBaseUrl,
+  getRuleNameFromUrl,
   isContentBodyEditable,
   isRequestBodyParseable,
 } from "../../../../../../utils";
@@ -39,7 +39,7 @@ const RequestBodyPanel: React.FC<Props> = ({ networkEvent }) => {
           type: "static",
           value: networkEvent.request?.postData?.text || "",
         };
-        rule.name = generateRuleName("Modify Request Body");
+        rule.name = getRuleNameFromUrl(baseUrl);
         rule.description = `Modify Request Body of ${baseUrl}`;
       },
       ""

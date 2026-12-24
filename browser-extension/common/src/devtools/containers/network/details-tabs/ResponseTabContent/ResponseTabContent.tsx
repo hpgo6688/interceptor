@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { RQNetworkEvent, RuleEditorUrlFragment } from "../../../../types";
 import {
   createRule,
-  generateRuleName,
   getBaseUrl,
+  getRuleNameFromUrl,
   getHostFromUrl,
   getPageOrigin,
   isContentBodyEditable,
@@ -290,7 +290,7 @@ const ResponseTabContent: React.FC<Props> = ({ networkEvent }) => {
           rule.pairs[0].response.resourceType = "graphqlApi";
         }
 
-        rule.name = generateRuleName("Modify Response Body");
+        rule.name = getRuleNameFromUrl(baseUrl);
         rule.description = `Modify Response Body of ${baseUrl}`;
       },
       ""

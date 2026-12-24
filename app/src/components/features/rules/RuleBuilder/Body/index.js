@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { CardBody } from "reactstrap";
 import { Row, Col } from "antd";
@@ -40,15 +40,6 @@ const Body = ({ mode, showDocs, currentlySelectedRuleData, currentlySelectedRule
     [dispatch, currentlySelectedRuleData]
   );
 
-  const generateRuleName = useCallback((ruleType) => {
-    return `${ruleType.toLowerCase()}-${Date.now()}`;
-  }, []);
-
-  const defaultRuleName = useMemo(() => generateRuleName(currentlySelectedRuleData.ruleType), [
-    generateRuleName,
-    currentlySelectedRuleData.ruleType,
-  ]);
-
   return (
     <>
       <div className="rule-editor-title-container">
@@ -59,7 +50,6 @@ const Body = ({ mode, showDocs, currentlySelectedRuleData, currentlySelectedRule
             mode={mode}
             errors={ruleErrors}
             showDocs={showDocs}
-            defaultName={defaultRuleName}
             name={currentlySelectedRuleData.name}
             namePlaceholder="Enter rule name"
             nameChangeCallback={handleRuleNameChange}

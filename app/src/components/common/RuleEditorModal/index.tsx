@@ -97,9 +97,12 @@ const RuleEditorModal: React.FC<props> = ({ isOpen, handleModalClose, analyticEv
     setCurrentlySelectedRuleConfig(dispatch, ruleConfig, navigate);
 
     if (newRule) {
+      const prefilledRuleData = prefillRuleData(ruleData, newRule);
+      const prefilledUrl =
+        (typeof ruleData?.url === "string" && ruleData.url.trim()) || prefilledRuleData?.pairs?.[0]?.source?.value || "";
       const prefilledRule: Rule = {
-        ...prefillRuleData(ruleData, newRule),
-        name: `${ruleType}_untitled`,
+        ...prefilledRuleData,
+        name: prefilledUrl,
         description: generateRuleDescription(ruleType, ruleData),
         status: RecordStatus.ACTIVE,
       };

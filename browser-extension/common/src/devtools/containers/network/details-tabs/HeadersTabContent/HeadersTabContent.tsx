@@ -3,7 +3,7 @@ import { Button, Collapse, Typography } from "antd";
 import React, { useCallback } from "react";
 import { SourceKey, SourceOperator } from "../../../../../types";
 import { RQNetworkEvent, NetworkHeader, RuleEditorUrlFragment } from "../../../../types";
-import { createRule, generateRuleName } from "../../../../utils";
+import { createRule, getRuleNameFromUrl } from "../../../../utils";
 import IconButton from "../../../../components/IconButton/IconButton";
 import { PropertyRow } from "@requestly-ui/resource-table";
 import "./headersTabContent.scss";
@@ -82,7 +82,7 @@ const HeadersTabContent: React.FC<Props> = ({ networkEvent }) => {
             },
           ];
           rule.pairs[0].source = ruleSource;
-          rule.name = generateRuleName(`Override ${headerType} header`);
+          rule.name = getRuleNameFromUrl(ruleSource.value);
           rule.description = `Override ${headerType.toLowerCase()} header "${header.name}" for ${ruleSource.value}`;
         },
         'input[data-selectionid="header-value"]'
@@ -106,7 +106,7 @@ const HeadersTabContent: React.FC<Props> = ({ networkEvent }) => {
             },
           ];
           rule.pairs[0].source = ruleSource;
-          rule.name = generateRuleName(`Delete ${headerType} header`);
+          rule.name = getRuleNameFromUrl(ruleSource.value);
           rule.description = `Delete ${headerType.toLowerCase()} header "${header.name}" for ${ruleSource.value}`;
         },
         'input[data-selectionid="header-name"]'
@@ -130,7 +130,7 @@ const HeadersTabContent: React.FC<Props> = ({ networkEvent }) => {
             },
           ];
           rule.pairs[0].source = ruleSource;
-          rule.name = generateRuleName(`Add ${headerType} header`);
+          rule.name = getRuleNameFromUrl(ruleSource.value);
           rule.description = `Add new ${headerType.toLowerCase()} header for ${ruleSource.value}`;
         },
         'input[data-selectionid="header-name"]'
